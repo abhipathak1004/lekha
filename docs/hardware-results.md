@@ -54,6 +54,12 @@ keeps the screen on while it transcribes. Thread counts have **not** been compar
 fairly yet. To check: whether letting Lekha run in the background in the phone's
 battery settings avoids the slowdown.
 
+### With the screen kept on
+The same 305.6 s recording, 4 threads: **179.5 s, real-time factor 0.59**, 2.4 GB
+peak, load 2.9 s, no crash. About 35 minutes for an hour-long meeting if it does
+not slow with heat (battery was 37.7 °C afterwards). The text was the same length
+as in the first run.
+
 ## Test steps for the OnePlus 11
 ### Speech model (development builds)
 Download and unpack `sherpa-onnx-whisper-turbo.tar.bz2` from the sherpa-onnx
