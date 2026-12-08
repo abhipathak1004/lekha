@@ -23,6 +23,13 @@ Observations to follow up:
 - The memory figure is the one to watch: a Whisper refine pass must not be loaded
   at the same time as Nemotron without measuring.
 
+## What has run: Windows CI runner, CPU only (8 Dec 2026)
+The `spikes` workflow passed at commit b2aceee. With the packaged DLLs,
+`spike-devices` ran, and `spike-whisper` (small INT8) and `spike-nemotron` (INT8)
+transcribed a short synthetic clip on the CPU without errors. Speeds, text and
+memory figures from that run have not been reviewed. Turbo, the NPU model and
+Nemotron FP16 were packaged but not run.
+
 ## Test steps for the ThinkPad
 
 ### Before you start

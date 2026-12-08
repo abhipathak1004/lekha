@@ -19,8 +19,8 @@ Tick items as you go. Phases follow `IMPLEMENTATION_PLAN.md` §11. Items marked 
   - Written; type-checks for Windows, never run.
 - [x] `lekha-cli eval`: WER/CER/RTF over `eval/private/*.wav` + `.txt`
   - Checked on Mac CPU with synthetic clips; the real eval set is still to be recorded.
-- [ ] `spikes.yml`: build `lekha-spikes.zip` (exes, OpenVINO DLLs, small models)
-  - Written; not yet run.
+- [x] `spikes.yml`: build `lekha-spikes.zip` (exes, OpenVINO DLLs, small models)
+  - Passed (8 Dec 2026, commit b2aceee): runtime 97 MB, models 3.3 GB.
 - [ ] Verify the Rust `openvino-genai` crate covers needs (static pipeline, language, timestamps); else use `-sys` or a C++ shim
   - Language and segment timestamps work; properties can be passed; word timestamps are not exposed. Static pipeline on NPU pending.
 - [ ] **STOP: developer runs spikes on the ThinkPad and shares results → write `docs/hardware-results.md`**
