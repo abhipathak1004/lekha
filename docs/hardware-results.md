@@ -28,6 +28,17 @@ Same clip, Whisper large-v3-turbo INT8 on the Mac (OpenVINO, CPU):
   speed or memory on the phone.
 - Not yet tested: a mainly Hindi or Hinglish clip, or sherpa-onnx on the phone.
 
+## Whisper turbo on the OnePlus 11 (8 Dec 2026)
+sherpa-onnx 2.0.3, INT8, CPU, 4 threads, debug build, one run:
+
+| Audio | Model load | Transcription | Real-time factor | Peak memory |
+|---|---|---|---|---|
+| 305.6 s | 2.9 s | 368.3 s | **1.21** (slower than real time) | 2.4 GB |
+
+At this rate an hour-long meeting takes about 73 minutes. No crash. Not recorded:
+whether the screen was on, phone temperature, battery use. Text quality not yet
+reported.
+
 ## Test steps for the OnePlus 11
 ### Speech model (development builds)
 Download and unpack `sherpa-onnx-whisper-turbo.tar.bz2` from the sherpa-onnx

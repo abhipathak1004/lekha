@@ -17,7 +17,7 @@ Items marked 📱 can only be verified on the OnePlus 11.
   - For now `tools/push_model.sh` copies it into the debug build over USB.
 - [x] Compare Nemotron 3.5 and Whisper turbo on phone audio: Whisper turbo chosen
 - [ ] 📱 sherpa-onnx transcription with Whisper turbo
-  - Built and installed with the model; speed, memory and quality not yet measured.
+  - Works: RTF 1.21 and 2.4 GB peak for 5 minutes of audio. Too slow; quality not yet reported.
 - [ ] 📱 60 minutes with the screen off: complete transcript; speed, memory, battery, heat
 - [ ] 📱 Incoming phone call and OxygenOS battery management
 
