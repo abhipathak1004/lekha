@@ -9,13 +9,10 @@
     <string name="consent_body">Recording people without telling them can be against the law or your employer\'s rules. Make sure everyone in the meeting knows.</string>
     <string name="consent_agree">I will tell them</string>
     <string name="cancel">Cancel</string>
-    <string name="hint">Put the phone near the laptop and play the meeting through its speakers, not a headset. Speak normally and check that the level moves for both.</string>
     <string name="level">Input level</string>
     <string name="silenced">Another app has taken the microphone. This part is being recorded as silence.</string>
     <string name="permissions_needed">Microphone and notification permission are needed, so that a recording is always visible. You can allow them in the system app settings.</string>
-    <string name="recordings">Recordings</string>
-    <string name="no_recordings">None yet. Recordings stay on this phone until you delete them.</string>
-    <string name="save_copy">Save a copy</string>
+    <string name="save_copy">Save audio copy</string>
     <string name="saved">Copy saved</string>
     <string name="save_failed">Could not save the copy</string>
     <string name="delete">Delete</string>
@@ -29,7 +26,6 @@
     <string name="transcribing_progress">Transcribing %1$s of %2$s</string>
     <string name="view_transcript">Transcript</string>
     <string name="empty_transcript">No speech was found.</string>
-    <string name="close">Close</string>
     <string name="model_missing">The speech model is not on this phone yet, so recordings cannot be transcribed.</string>
     <string name="transcription_failed">Transcription failed. The recording is unchanged.</string>
     <string name="keep_open">Keep Lekha open. The screen stays on, because with it off this takes many times longer.</string>
@@ -78,7 +74,7 @@
     <string name="new_task">New task</string>
     <string name="add">Add</string>
     <string name="only_mine">Only mine</string>
-    <string name="no_tasks">Nothing here yet.</string>
+    <string name="no_tasks">No tasks yet</string>
     <string name="delete_task_title">Delete this task?</string>
     <string name="due_on">due %1$s</string>
     <string name="from_meeting">meeting of %1$s</string>
@@ -96,4 +92,25 @@
     <string name="key_none">No key saved.</string>
     <string name="save_key">Save key</string>
     <string name="remove_key">Remove key</string>
+    <string name="record_hint">Tap to record. Play the meeting on the laptop speakers.</string>
+    <string name="recent">Recent meetings</string>
+    <string name="empty_meetings">No meetings yet</string>
+    <string name="empty_meetings_hint">Tap the microphone to record your first one. Audio stays on this phone.</string>
+    <string name="get_notes">Get notes</string>
+    <string name="working">Transcribing</string>
+    <string name="all_done">All done</string>
+    <string name="tasks">Tasks</string>
+    <string name="more">More options</string>
+    <string name="rename">Rename</string>
+    <string name="meeting_name">Meeting name</string>
+    <string name="no_transcript">Not transcribed yet</string>
+    <string name="no_transcript_hint">Transcribing happens on this phone and takes a little over half the length of the recording.</string>
+    <string name="no_transcript_notes_hint">Transcribe the recording first, then come back for notes.</string>
+    <string name="no_meeting_tasks">No tasks for this meeting</string>
+    <string name="no_meeting_tasks_hint">Get notes and save them to add tasks.</string>
+    <string name="no_tasks_hint">Add one above, or save notes from a meeting.</string>
+    <plurals name="open_tasks">
+        <item quantity="one">%d task</item>
+        <item quantity="other">%d tasks</item>
+    </plurals>
 </resources>

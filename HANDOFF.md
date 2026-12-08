@@ -113,3 +113,6 @@
 | 2026-12-08 | Notes and tasks in Android's own SQLite; no Room | Two tables; avoids an annotation processor |
 | 2026-12-08 | Deleting a recording keeps its notes and tasks | To-dos should outlive the audio |
 | 2026-12-08 | Internet permission added for the one Gemini request | As planned; cleartext traffic stays disabled |
+| 2026-12-08 | Layout "recorder first" with a bottom navigation bar | Developer chose it from three mockups |
+| 2026-12-08 | Follow design rules from nutlope/hallmark, without installing it | It targets web pages, and installing adds scripts and an every-edit hook. Rules used: one primary action, rows with dividers, destructive actions in menus, empty states that say what to do |
+| 2026-12-08 | Database version 2 adds meeting names | Keeps existing notes and tasks |

@@ -61,6 +61,16 @@ not slow with heat (battery was 37.7 °C afterwards). The text was the same leng
 as in the first run.
 
 ## Test steps for the OnePlus 11
+### Layout
+| Step | Expected | Result |
+|---|---|---|
+| Open the app | Large record button, recent meetings below, bottom bar | |
+| Tap a meeting | Full-screen Transcript, Notes and Tasks tabs; Back returns | |
+| Menu: Rename | New name shows in the list and survives reopening | |
+| Check light and dark theme, and large system font | Nothing clipped or unreadable | |
+
+Notes are now reached from a meeting's **Notes** tab.
+
 ### Notes and to-dos
 | Step | Expected | Result |
 |---|---|---|

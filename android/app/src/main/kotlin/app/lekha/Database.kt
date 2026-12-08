@@ -18,7 +18,7 @@ import java.time.LocalDateTime
  * Notes and to-dos. A meeting is identified by its recording's name; deleting the
  * recording keeps its notes and tasks.
  */
-class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 1) {
+class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE notes (
@@ -40,10 +40,37 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
                  created_at TEXT NOT NULL)"""
         )
         db.execSQL("CREATE INDEX tasks_meeting ON tasks(meeting_id)")
+        createTitles(db)
     }
 
-    // There is only one version so far.
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    // Version 2 added meeting names. Existing notes and tasks are kept.
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) createTitles(db)
+    }
+
+    private fun createTitles(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE meetings (meeting_id TEXT PRIMARY KEY, title TEXT NOT NULL)")
+    }
+
+    /** Names the user gave to meetings. */
+    fun titles(): Map<String, String> =
+        query("SELECT meeting_id, title FROM meetings", emptyArray()) { it.getString(0) to it.getString(1) }.toMap()
+
+    /** A blank [title] goes back to the default name. */
+    fun rename(meetingId: String, title: String) {
+        if (title.isBlank()) {
+            writableDatabase.delete("meetings", "meeting_id = ?", arrayOf(meetingId))
+            return
+        }
+        val row = ContentValues().apply {
+            put("meeting_id", meetingId)
+            put("title", title.trim())
+        }
+        writableDatabase.insertWithOnConflict("meetings", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun meetingsWithNotes(): Set<String> =
+        query("SELECT meeting_id FROM notes", emptyArray()) { it.getString(0) }.toSet()
 
     fun tasks(): List<Task> = query("SELECT * FROM tasks ORDER BY id", emptyArray(), ::task)
 

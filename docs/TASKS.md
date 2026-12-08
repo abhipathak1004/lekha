@@ -31,6 +31,10 @@ Items marked 📱 can only be verified on the OnePlus 11.
   - The five items above are built and the app launches on the phone; the flows have not been used yet.
 - [ ] Reminders
 
+## Interface
+- [ ] 📱 "Recorder first" layout: record button and recent meetings, full-screen meeting page, bottom navigation, meeting names
+  - Built; launches on the phone with existing data. Not yet tried by the developer.
+
 ## A3: Diary and search
 - [ ] Storage from `schema.sql`, full-text search, Markdown export
 - [ ] Calendar, day page, meeting page, journal

@@ -42,6 +42,7 @@ fun SettingsScreen() {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Text(stringResource(R.string.tab_settings), style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(
             value = names,
             onValueChange = {

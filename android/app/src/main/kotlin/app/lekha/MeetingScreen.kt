@@ -1,0 +1,345 @@
+package app.lekha
+
+import android.content.Context
+import android.net.Uri
+import android.text.format.DateUtils
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class MeetingTab(val title: Int) {
+    TRANSCRIPT(R.string.view_transcript),
+    NOTES(R.string.notes),
+    TASKS(R.string.tasks)
+}
+
+private enum class Ask { NOTHING, RENAME, DELETE }
+
+/** One meeting: its transcript, notes and tasks. Rarer actions sit in the menu. */
+@Composable
+fun MeetingScreen(
+    meeting: MeetingSummary,
+    tab: MeetingTab,
+    onTab: (MeetingTab) -> Unit,
+    library: LibraryViewModel,
+    notes: NotesViewModel,
+    tasks: TasksViewModel,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val recording by RecordingService.status.collectAsStateWithLifecycle()
+    val transcription by TranscriptionService.status.collectAsStateWithLifecycle()
+    val busy = transcription.file == meeting.file
+    val canTranscribe = !recording.recording && !transcription.running && SpeechModel.installed(context)
+    var menu by remember { mutableStateOf(false) }
+    var ask by rememberSaveable { mutableStateOf(Ask.NOTHING) }
+    val saveCopy = rememberSaveCopy()
+
+    fun transcribe() {
+        Transcripts.delete(context, meeting.file)
+        TranscriptionService.start(context, meeting.file)
+        onTab(MeetingTab.TRANSCRIPT)
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+            }
+            Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
+                Text(meeting.title, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "${meeting.date} · ${DateUtils.formatElapsedTime(meeting.seconds)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(onClick = { menu = true }) {
+                Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more))
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                fun choose(action: () -> Unit): () -> Unit = {
+                    menu = false
+                    action()
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.rename)) },
+                    onClick = choose { ask = Ask.RENAME }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.save_copy)) },
+                    onClick = choose { saveCopy(meeting.file) }
+                )
+                if (meeting.hasTranscript) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.transcribe_again)) },
+                        enabled = canTranscribe,
+                        onClick = choose(::transcribe)
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.delete)) },
+                    onClick = choose { ask = Ask.DELETE }
+                )
+            }
+        }
+
+        PrimaryTabRow(selectedTabIndex = tab.ordinal) {
+            MeetingTab.entries.forEach {
+                Tab(selected = tab == it, onClick = { onTab(it) }, text = { Text(stringResource(it.title)) })
+            }
+        }
+
+        when (tab) {
+            MeetingTab.TRANSCRIPT -> TranscriptTab(
+                meeting = meeting,
+                transcription = transcription.takeIf { busy },
+                canTranscribe = canTranscribe,
+                onTranscribe = ::transcribe,
+                onCancel = { TranscriptionService.cancel(context) },
+                onGetNotes = { onTab(MeetingTab.NOTES) }
+            )
+
+            MeetingTab.NOTES -> if (meeting.hasTranscript) {
+                NotesTab(
+                    model = notes,
+                    recording = meeting.file,
+                    onSaved = {
+                        library.reload(recording.file)
+                        onTab(MeetingTab.TASKS)
+                    }
+                )
+            } else {
+                Column(Modifier.padding(horizontal = 24.dp)) {
+                    EmptyState(
+                        stringResource(R.string.no_transcript),
+                        stringResource(R.string.no_transcript_notes_hint)
+                    )
+                }
+            }
+
+            MeetingTab.TASKS -> MeetingTasks(meeting, tasks, onChanged = { library.reload(recording.file) })
+        }
+    }
+
+    when (ask) {
+        Ask.NOTHING -> Unit
+
+        Ask.RENAME -> RenameDialog(
+            current = meeting.title,
+            onDismiss = { ask = Ask.NOTHING },
+            onRename = {
+                ask = Ask.NOTHING
+                library.rename(meeting.file, it, recording.file)
+            }
+        )
+
+        Ask.DELETE -> Confirm(
+            title = stringResource(R.string.delete_title),
+            body = stringResource(R.string.delete_body),
+            confirm = stringResource(R.string.delete),
+            onDismiss = { ask = Ask.NOTHING },
+            onConfirm = {
+                ask = Ask.NOTHING
+                if (busy) TranscriptionService.cancel(context)
+                library.delete(meeting.file, recording.file)
+                onBack()
+            }
+        )
+    }
+}
+
+@Composable
+private fun TranscriptTab(
+    meeting: MeetingSummary,
+    transcription: TranscriptionStatus?,
+    canTranscribe: Boolean,
+    onTranscribe: () -> Unit,
+    onCancel: () -> Unit,
+    onGetNotes: () -> Unit
+) {
+    val context = LocalContext.current
+    var text by remember(meeting.file) { mutableStateOf<String?>(null) }
+    var stats by remember(meeting.file) { mutableStateOf("") }
+    LaunchedEffect(meeting.file, meeting.hasTranscript, transcription == null) {
+        withContext(Dispatchers.IO) {
+            text = Transcripts.text(context, meeting.file).takeIf { it.exists() }?.readText()
+            stats = Transcripts.stats(context, meeting.file).takeIf { it.exists() }?.readText().orEmpty()
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+        val shown = text
+        when {
+            transcription != null -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(
+                        R.string.transcribing_progress,
+                        DateUtils.formatElapsedTime(transcription.secondsDone),
+                        DateUtils.formatElapsedTime(transcription.secondsTotal)
+                    ),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text(stringResource(R.string.keep_open), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+            }
+
+            shown == null -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                EmptyState(stringResource(R.string.no_transcript), stringResource(R.string.no_transcript_hint))
+                Button(enabled = canTranscribe, onClick = onTranscribe, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.transcribe))
+                }
+            }
+
+            else -> {
+                SelectionContainer(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(
+                            shown.ifEmpty { stringResource(R.string.empty_transcript) },
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(stats, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                Button(onClick = onGetNotes, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Text(stringResource(R.string.get_notes))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MeetingTasks(meeting: MeetingSummary, model: TasksViewModel, onChanged: () -> Unit) {
+    LaunchedEffect(meeting.file) { model.reload() }
+    val own = model.tasks.filter { it.meetingId == meeting.file.nameWithoutExtension }
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+        if (own.isEmpty()) {
+            item {
+                EmptyState(stringResource(R.string.no_meeting_tasks), stringResource(R.string.no_meeting_tasks_hint))
+            }
+        }
+        items(own, key = { it.id }) { task ->
+            TaskRow(
+                task = task,
+                showMeeting = false,
+                onDone = {
+                    model.setDone(task, it)
+                    onChanged()
+                },
+                onDelete = {
+                    model.delete(task)
+                    onChanged()
+                }
+            )
+            HorizontalDivider()
+        }
+    }
+}
+
+@Composable
+private fun RenameDialog(current: String, onDismiss: () -> Unit, onRename: (String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rename)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.meeting_name)) },
+                singleLine = true
+            )
+        },
+        confirmButton = { TextButton(onClick = { onRename(name) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}
+
+/**
+ * "Save audio copy" through the system file picker. Held by the screen rather
+ * than the menu, which is gone by the time the picker returns.
+ */
+@Composable
+private fun rememberSaveCopy(): (File) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var source by rememberSaveable { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { target ->
+        val file = source?.let(::File)
+        source = null
+        if (target == null || file == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val message = if (copy(context, file, target)) R.string.saved else R.string.save_failed
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+    return { file ->
+        source = file.absolutePath
+        picker.launch(file.name)
+    }
+}
+
+/** Copy a recording to the place the user chose. */
+private suspend fun copy(context: Context, file: File, target: Uri): Boolean = withContext(Dispatchers.IO) {
+    try {
+        context.contentResolver.openOutputStream(target)?.use { output ->
+            file.inputStream().use { it.copyTo(output) }
+            true
+        } ?: false
+    } catch (_: IOException) {
+        false
+    }
+}

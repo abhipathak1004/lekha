@@ -41,19 +41,15 @@ import java.io.File
 
 /** Get notes for one meeting, check them, and save them. */
 @Composable
-fun NotesScreen(model: NotesViewModel, recording: File, onBack: () -> Unit, onSaved: () -> Unit) {
-    val meeting = model.meeting ?: return
+fun NotesTab(model: NotesViewModel, recording: File, onSaved: () -> Unit) {
+    if (model.meeting?.id != recording.nameWithoutExtension) return
     val draft = model.draft
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
-            Text("${meeting.date} · ${meeting.title}", style = MaterialTheme.typography.titleLarge)
-        }
         model.error?.let { error ->
             item {
                 Warning(

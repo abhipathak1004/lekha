@@ -61,7 +61,8 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
      * been made again; an unsaved review of the same meeting is kept.
      */
     fun open(recording: File) {
-        val next = Meeting.of(recording)
+        val plain = Meeting.of(recording)
+        val next = plain.copy(title = database.titles()[plain.id] ?: plain.title)
         if (next.id != meeting?.id) {
             request?.cancel()
             draft = null
