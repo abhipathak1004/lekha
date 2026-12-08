@@ -18,7 +18,15 @@ under OpenVINO, no reference text, so no error rate):
 - **Auto language mode wrote the English speech in Devanagari.**
 - With English forced, most of the English was readable; names and some phrases
   were wrong, and the Hindi parts came out garbled.
-- Not yet compared: Whisper turbo, or the sherpa-onnx build on the phone.
+
+Same clip, Whisper large-v3-turbo INT8 on the Mac (OpenVINO, CPU):
+- Auto and English gave the same text, clearly better than Nemotron: names,
+  short phrases and punctuation. Based on reading it, not a measured error rate.
+- It may drop or smooth over the Hindi phrases that Nemotron picked up.
+- **Forced Hindi failed completely**, repeating one word until the end.
+- RTF 0.10, peak memory about 5 GB (includes loading twice). Says nothing about
+  speed or memory on the phone.
+- Not yet tested: a mainly Hindi or Hinglish clip, or sherpa-onnx on the phone.
 
 ## Test steps for the OnePlus 11
 ### Install
