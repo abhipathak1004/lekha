@@ -24,6 +24,10 @@ The Nemotron log-mel parameters, streaming chunk layout and the NPU
 `BitwiseNot` workaround follow FluidInference/eddy-audio (Apache-2.0,
 `licenses/Apache-2.0.txt`), reimplemented in Rust.
 
+## Android app
+Kotlin, kotlinx.coroutines, AndroidX and Jetpack Compose (Apache-2.0); the Gradle
+wrapper (Apache-2.0). Versions are in `android/gradle/libs.versions.toml`.
+
 ## Rust crates and UI packages
 Including Tauri, openvino-rs, wasapi, rubato, realfft, hound, serde, clap,
 anyhow and Svelte, under MIT and/or Apache-2.0 licences. Versions are recorded

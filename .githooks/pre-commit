@@ -16,6 +16,8 @@ while IFS= read -r f; do
     transcript.md|*/transcript.md|*.jsonl) reason="transcript" ;;
     notes.md|*/notes.md|journal.md|*/journal.md|meeting.json|*/meeting.json) reason="diary file" ;;
     *.db|*.db-wal|*.db-shm) reason="database" ;;
+    *.apk|*.aab) reason="app package" ;;
+    *.jks|*.keystore|local.properties|*/local.properties) reason="signing key or local settings" ;;
   esac
   if [ -z "$reason" ]; then
     size=$(git cat-file -s ":$f" 2>/dev/null || echo 0)

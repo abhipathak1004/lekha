@@ -64,7 +64,7 @@ Rules for the key and the network call:
 ## 6. Recording
 - Foreground service of type `microphone`, started while the app is on screen,
   with a permanent notification.
-- Audio source `UNPROCESSED` or `VOICE_RECOGNITION`. Avoid
+- Audio source `VOICE_RECOGNITION`. Avoid
   `VOICE_COMMUNICATION`: its echo cancellation could remove the laptop's sound.
 - Audio is written to private storage as it arrives, so a crash loses little. It
   is transcribed during or after the meeting, then **deleted** unless you choose
@@ -90,17 +90,12 @@ sherpa-onnx. The Rust crates belong to the paused Windows app and are not used.
 | A3. Diary and search | A week of real use |
 | A4. Hinglish and polish | Roman output, custom vocabulary, backups |
 
-### A0 needs no new code
-1. With the phone where you would keep it, record 3 to 5 clips of 30 to 60 s using
-   the built-in recorder: a **non-confidential** video or test call on the laptop
-   speakers, with you speaking too. Cover English, Hindi and Hinglish.
-2. For each clip write what was said into a `.txt` file of the same name.
-3. Copy them to `eval/private/` on the Mac (git ignores it).
-4. Convert to WAV and score with the existing `lekha-cli eval`.
+### A0 uses the app's recorder
+The first build of the app records 16 kHz WAV through the same path later
+transcription will use. Steps are in `hardware-results.md`. The clips are scored
+on the Mac with the existing `lekha-cli eval` and the OpenVINO copy of Nemotron,
+so this judges the **audio**, not sherpa-onnx.
 
-This uses the OpenVINO copy of Nemotron, so it judges the **audio**, not
-sherpa-onnx.
-
-## 10. Needed later
-Android Studio (with SDK and `adb`) is not installed on the Mac. USB debugging
-on the phone is needed to install test builds.
+## 10. Tools
+JDK 21, the Android command-line SDK and Gradle (wrapper committed). Android
+Studio is not required. Versions are pinned in `android/gradle/libs.versions.toml`.

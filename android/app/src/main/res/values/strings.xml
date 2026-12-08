@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lekha</string>
+    <string name="record">Start recording</string>
+    <string name="stop">Stop</string>
+    <string name="recording">Recording</string>
+    <string name="channel_recording">Recording</string>
+    <string name="consent_title">Tell everyone first</string>
+    <string name="consent_body">Recording people without telling them can be against the law or your employer\'s rules. Make sure everyone in the meeting knows.</string>
+    <string name="consent_agree">I will tell them</string>
+    <string name="cancel">Cancel</string>
+    <string name="hint">Put the phone near the laptop and play the meeting through its speakers, not a headset. Speak normally and check that the level moves for both.</string>
+    <string name="level">Input level</string>
+    <string name="silenced">Another app has taken the microphone. This part is being recorded as silence.</string>
+    <string name="permissions_needed">Microphone and notification permission are needed, so that a recording is always visible. You can allow them in the system app settings.</string>
+    <string name="recordings">Recordings</string>
+    <string name="no_recordings">None yet. Recordings stay on this phone until you delete them.</string>
+    <string name="save_copy">Save a copy</string>
+    <string name="saved">Copy saved</string>
+    <string name="save_failed">Could not save the copy</string>
+    <string name="delete">Delete</string>
+    <string name="delete_title">Delete this recording?</string>
+    <string name="delete_body">The audio will be removed from this phone and cannot be recovered.</string>
+    <string name="error_start">Could not start recording</string>
+    <string name="error_write">Recording stopped: the audio could not be read or saved. Check free space.</string>
+</resources>

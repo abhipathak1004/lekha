@@ -4,12 +4,24 @@
 in English, Hindi and Hinglish, with a to-do list of action items.
 
 > **Direction changed on 8 Dec 2026.** Lekha is becoming an **Android app**
-> (`docs/ANDROID_PLAN.md`), which is not built yet. The Windows app below is
+> (`docs/ANDROID_PLAN.md`), which can so far only record. The Windows app below is
 > paused. Do not run it on a managed work computer.
+
+## Android app
+First build: it records meetings. Transcription, diary and to-dos are not in it
+yet. Needs JDK 21 and the Android command-line SDK; put `sdk.dir=...` in
+`android/local.properties`.
+
+```bash
+cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew spotlessCheck :core:test :app:lintDebug :app:assembleDebug
+```
+
+Installing and testing on the phone: `docs/hardware-results.md`.
 
 ## Layout
 | Path | Contents |
 |---|---|
+| `android/` | The Android app: `app/` (Compose UI, recording) and `core/` (plain Kotlin, tested) |
 | `crates/` | Rust core |
 | `app/` | Tauri 2 shell and Svelte UI |
 | `spikes/` | Phase 0 hardware tests |

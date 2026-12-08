@@ -7,6 +7,34 @@ ThinkPad steps below without clearing it with IT.**
 
 **OnePlus 11: nothing run yet.**
 
+## Test steps for the OnePlus 11
+### Install
+1. On the phone: **Settings → About device → Version**, tap **Build number** seven
+   times; then in **Developer options** turn on **USB debugging**.
+2. Connect it to the Mac, accept the prompt, and from the repository folder run:
+
+   ```bash
+   cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew :app:installDebug
+   ```
+
+### Check the recorder
+| Step | Expected | Result |
+|---|---|---|
+| Tap **Start recording** the first time | Consent reminder, then microphone and notification prompts | |
+| Speak, then play audio on the laptop speakers | Level bar moves for both | |
+| Lock the screen for 10 minutes, then stop | Length is about 10 minutes; notification showed throughout | |
+| Receive a phone call while recording | Warning about silence; recording continues afterwards | |
+| Swipe the app away while recording | Note whether recording continues | |
+| Force-stop during a recording, reopen | The file is listed and plays | |
+| Record 60 minutes, screen off | Complete; note battery used | |
+
+### A0: audio check
+1. Keep the phone where you normally would, laptop on speakers.
+2. Record 3 to 5 clips of 30 to 60 s: a **non-confidential** video or test call
+   with you speaking too, covering English, Hindi and Hinglish.
+3. For each, **Save a copy**, move it to `eval/private/` on the Mac, and write what
+   was said into a `.txt` file with the same name. Git ignores that folder.
+
 ## What has run: development Mac, CPU only (8 Dec 2026)
 Apple M4 Pro, OpenVINO GenAI 2026.5.0. Audio was synthetic speech (macOS `say`),
 so the text quality says little about real meetings, and the speeds say nothing

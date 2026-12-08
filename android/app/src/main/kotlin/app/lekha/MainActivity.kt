@@ -1,0 +1,269 @@
+package app.lekha
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import android.os.SystemClock
+import android.text.format.DateUtils
+import android.text.format.Formatter
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.lekha.core.Wav
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val PERMISSIONS = arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+private const val PREFERENCES = "lekha"
+private const val CONSENT_SEEN = "consent_seen"
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (savedInstanceState == null) Recordings.repair(this, RecordingService.status.value.file)
+        setContent {
+            val context = LocalContext.current
+            val colors =
+                if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            MaterialTheme(colorScheme = colors) { RecordScreen() }
+        }
+    }
+}
+
+@Composable
+private fun RecordScreen() {
+    val context = LocalContext.current
+    val status by RecordingService.status.collectAsStateWithLifecycle()
+    // Bumped to re-read the folder after a change.
+    var revision by remember { mutableIntStateOf(0) }
+    val recordings = remember(status.file, revision) { Recordings.list(context, status.file) }
+    var askConsent by rememberSaveable { mutableStateOf(false) }
+    var denied by rememberSaveable { mutableStateOf(false) }
+    val save = rememberSaveCopy()
+
+    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        denied = !hasPermissions(context)
+        if (!denied) RecordingService.start(context)
+    }
+
+    fun record() {
+        if (hasPermissions(context)) {
+            denied = false
+            RecordingService.start(context)
+        } else {
+            permissions.launch(PERMISSIONS)
+        }
+    }
+
+    Scaffold { insets ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(insets),
+            contentPadding = PaddingValues(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium) }
+            item { Text(stringResource(R.string.hint), style = MaterialTheme.typography.bodyMedium) }
+            item {
+                if (status.recording) {
+                    Live(status)
+                } else {
+                    Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            val seen = context.preferences().getBoolean(CONSENT_SEEN, false)
+                            if (seen) record() else askConsent = true
+                        }
+                    ) { Text(stringResource(R.string.record)) }
+                }
+            }
+            if (denied) item { Warning(stringResource(R.string.permissions_needed)) }
+            status.error?.let { item { Warning(stringResource(it)) } }
+            item { Text(stringResource(R.string.recordings), style = MaterialTheme.typography.titleMedium) }
+            if (recordings.isEmpty()) item { Text(stringResource(R.string.no_recordings)) }
+            items(recordings, key = File::getName) { file ->
+                RecordingRow(file, onSave = { save(file) }, onDeleted = { revision++ })
+            }
+        }
+    }
+
+    if (askConsent) {
+        Confirm(
+            title = R.string.consent_title,
+            body = R.string.consent_body,
+            confirm = R.string.consent_agree,
+            onDismiss = { askConsent = false },
+            onConfirm = {
+                context.preferences().edit { putBoolean(CONSENT_SEEN, true) }
+                askConsent = false
+                record()
+            }
+        )
+    }
+}
+
+/**
+ * "Save a copy" through the system file picker. Held by the screen rather than a
+ * list row, which may not exist when the picker returns.
+ */
+@Composable
+private fun rememberSaveCopy(): (File) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var source by rememberSaveable { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { target ->
+        val file = source?.let(::File)
+        source = null
+        if (target == null || file == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val message = if (copy(context, file, target)) R.string.saved else R.string.save_failed
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+    return { file ->
+        source = file.absolutePath
+        picker.launch(file.name)
+    }
+}
+
+@Composable
+private fun Live(status: RecorderStatus) {
+    val context = LocalContext.current
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(status.startedAt) {
+        while (true) {
+            now = SystemClock.elapsedRealtime()
+            delay(500)
+        }
+    }
+    val levelLabel = stringResource(R.string.level)
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val seconds = ((now - status.startedAt) / 1000).coerceAtLeast(0)
+        Text(
+            "${stringResource(R.string.recording)}  ${DateUtils.formatElapsedTime(seconds)}",
+            style = MaterialTheme.typography.titleLarge
+        )
+        LinearProgressIndicator(
+            // -60 dBFS and below shows as empty.
+            progress = { ((status.levelDbfs + 60f) / 60f).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = levelLabel }
+        )
+        if (status.silenced) Warning(stringResource(R.string.silenced))
+        Button(modifier = Modifier.fillMaxWidth(), onClick = { RecordingService.stop(context) }) {
+            Text(stringResource(R.string.stop))
+        }
+    }
+}
+
+@Composable
+private fun RecordingRow(file: File, onSave: () -> Unit, onDeleted: () -> Unit) {
+    val context = LocalContext.current
+    var confirmDelete by rememberSaveable(file.name) { mutableStateOf(false) }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(file.nameWithoutExtension.replace('_', ' '), style = MaterialTheme.typography.titleSmall)
+            val length = DateUtils.formatElapsedTime(Wav.durationSeconds(file))
+            Text("$length · ${Formatter.formatShortFileSize(context, file.length())}")
+            Row {
+                TextButton(onClick = onSave) { Text(stringResource(R.string.save_copy)) }
+                TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete)) }
+            }
+        }
+    }
+
+    if (confirmDelete) {
+        Confirm(
+            title = R.string.delete_title,
+            body = R.string.delete_body,
+            confirm = R.string.delete,
+            onDismiss = { confirmDelete = false },
+            onConfirm = {
+                confirmDelete = false
+                file.delete()
+                onDeleted()
+            }
+        )
+    }
+}
+
+@Composable
+private fun Confirm(title: Int, body: Int, confirm: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(body)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}
+
+@Composable
+private fun Warning(text: String) {
+    Text(text, color = MaterialTheme.colorScheme.error)
+}
+
+private fun Context.preferences() = getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+
+private fun hasPermissions(context: Context) =
+    PERMISSIONS.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+/** Copy a recording to the place the user chose. */
+private suspend fun copy(context: Context, file: File, target: Uri): Boolean = withContext(Dispatchers.IO) {
+    try {
+        context.contentResolver.openOutputStream(target)?.use { output ->
+            file.inputStream().use { it.copyTo(output) }
+            true
+        } ?: false
+    } catch (_: IOException) {
+        false
+    }
+}

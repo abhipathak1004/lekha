@@ -25,3 +25,13 @@ spike-results/
 .DS_Store
 .env
 .claude/settings.local.json
+
+# Android
+android/local.properties
+android/.gradle/
+android/.kotlin/
+android/**/build/
+*.apk
+*.aab
+*.jks
+*.keystore

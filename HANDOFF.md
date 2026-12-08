@@ -100,3 +100,8 @@
 | 2026-12-08 | Developer decided company approval is not a concern for this project | Developer's call and responsibility; consent reminder stays in the app |
 
 | 2026-12-08 | Android app is all Kotlin and Jetpack Compose | Developer confirmed; replaces "Rust wherever possible" for this app |
+| 2026-12-08 | App ID `in.lekha.android`, Kotlin package `app.lekha`; min SDK 33, target 36, compile 37.2 | `in` is a Kotlin keyword; the OnePlus 11 ships with Android 13 or later |
+| 2026-12-08 | Record 16 kHz mono WAV from `VOICE_RECOGNITION`, header refreshed every 5 s | Matches the speech models; survives a killed process |
+| 2026-12-08 | The app has no internet permission until the Gemini step | Makes the privacy claim checkable |
+| 2026-12-08 | Refuse to record without notification permission | Recording must always be visible |
+| 2026-12-08 | Build the recorder before the audio check, and use it for the check | Tests the real capture path instead of the phone's own recorder |
