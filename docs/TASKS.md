@@ -12,7 +12,7 @@ Items marked 📱 can only be verified on the OnePlus 11.
 - [ ] Android project, `.gitignore` entries (`local.properties`, `*.apk`, keystores), CI build
   - Project builds and passes tests and lint on the Mac. `android.yml` not yet run.
 - [ ] 📱 Foreground recording service, audio written as it arrives
-  - Written; never run on a phone or emulator.
+  - Short recording with clear playback on the OnePlus 11. Screen-off, long, call and kill tests pending.
 - [ ] Model import from file with SHA-256 check
 - [ ] sherpa-onnx transcription (Nemotron 3.5; compare Whisper turbo)
 - [ ] 📱 60 minutes with the screen off: complete transcript; speed, memory, battery, heat

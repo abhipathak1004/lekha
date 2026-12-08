@@ -5,7 +5,12 @@ concern there, and the Windows work is paused (see `ANDROID_PLAN.md`). Nothing
 about the NPU, the iGPU or WASAPI capture is verified. **Do not follow the
 ThinkPad steps below without clearing it with IT.**
 
-**OnePlus 11: nothing run yet.**
+**OnePlus 11 (CPH2447, Android 16), 8 Dec 2026:**
+- The debug build installs and launches.
+- A first short test: laptop-speaker audio and the developer's voice were both
+  clear on playback (developer's report).
+- Not yet reported: screen-off recording, long recording, incoming call, process
+  killed during recording. No transcription of phone audio yet.
 
 ## Test steps for the OnePlus 11
 ### Install
