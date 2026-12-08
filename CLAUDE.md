@@ -19,11 +19,11 @@ The earlier Windows app (`crates/`, `app/`, `spikes/`) is **paused**, not delete
 ## Dev environment
 - The developer works on a **Mac** and tests on the **OnePlus 11**.
 - Don't claim anything works on the phone until it has run there. Write test steps into `docs/hardware-results.md`.
-- The stack (all Kotlin, or Kotlin with a Rust core) is undecided: see `docs/ANDROID_PLAN.md` §8.
+- **Kotlin and Jetpack Compose** throughout. The Android project lives in `android/`.
 
 ## Working style
 - Work phase by phase from `docs/TASKS.md`. Tick boxes as you finish. Commit in small steps.
-- Format, lint and test before each commit (for Rust: `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test`).
+- Format, lint and test before each commit.
 - Prefer boring, well-tested libraries. Pin versions.
 - Verify unverified claims in the plan before building on them.
 - Ask the developer when a decision changes scope, licensing or privacy. Otherwise pick the sensible default and note it in the decision log.

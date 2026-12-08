@@ -6,7 +6,7 @@ Items marked 📱 can only be verified on the OnePlus 11.
 ## A0: Audio check
 - [ ] 📱 Record 3 to 5 non-confidential test clips from laptop speakers plus your voice, with `.txt` references
 - [ ] Score them with `lekha-cli eval`; record the result in `hardware-results.md`
-- [ ] Decide the stack (plan §8)
+- [x] Decide the stack (plan §8): all Kotlin
 
 ## A1: Record and transcribe
 - [ ] Android project, `.gitignore` entries (`local.properties`, `*.apk`, keystores), CI build

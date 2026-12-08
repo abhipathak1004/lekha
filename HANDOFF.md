@@ -99,3 +99,4 @@
 | 2026-12-08 | Speech stays on the phone, via sherpa-onnx | It ships Nemotron 3.5 streaming INT8 and an Android AAR; OpenVINO does not apply |
 | 2026-12-08 | Developer decided company approval is not a concern for this project | Developer's call and responsibility; consent reminder stays in the app |
 
+| 2026-12-08 | Android app is all Kotlin and Jetpack Compose | Developer confirmed; replaces "Rust wherever possible" for this app |

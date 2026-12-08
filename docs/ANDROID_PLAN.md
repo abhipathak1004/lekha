@@ -76,13 +76,10 @@ Rules for the key and the network call:
 SQLite from `schema.sql` (drop `device` and `channel` assumptions where they no
 longer fit), kept in app-private storage, with Markdown export.
 
-## 8. Stack — **open decision**
-| Option | For | Against |
-|---|---|---|
-| **A. Kotlin + Jetpack Compose** (suggested) | One toolchain; recording service and sherpa-onnx are native Kotlin/Java anyway; fastest to a usable app | Drops "Rust wherever possible"; the Rust crates are not reused |
-| B. Kotlin UI + Rust core (UniFFI) | Keeps Rust for storage, parser and transliteration | NDK and binding layer to build and maintain; models dominate memory either way |
-
-Almost none of the Rust written so far is diary logic, so little is lost with A.
+## 8. Stack
+**Kotlin throughout, with Jetpack Compose** (decided 8 Dec 2026). Recording,
+storage, the notes parser and the Gemini request are Kotlin; speech runs in
+sherpa-onnx. The Rust crates belong to the paused Windows app and are not used.
 
 ## 9. Phases
 | Phase | Done when |
