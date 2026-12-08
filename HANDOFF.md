@@ -85,3 +85,11 @@
 | 2026-12-08 | Copilot via copy and paste | No Copilot API license; avoids IT approval |
 | 2026-12-08 | OpenVINO as the single runtime | Only practical path to the Intel NPU |
 | 2026-12-08 | Tauri 2 + Svelte over Qt | Low idle memory; WebView can be destroyed when hidden |
+| 2026-12-08 | Pin OpenVINO GenAI 2026.5.0 with openvino-rs 0.11.2 (`tools/openvino.json`, `Cargo.toml`) | Latest release; Whisper and Nemotron ran with it on the Mac CPU |
+| 2026-12-08 | Compute Nemotron log-mel in Rust, not with the preprocessor graph | The graph has a dynamic shape, which the NPU cannot compile |
+| 2026-12-08 | Rewrite boolean `BitwiseNot` to `LogicalNot` in the encoder XML at load | eddy-audio reports the NPU otherwise produces empty transcripts |
+| 2026-12-08 | Spikes run each model/device in a child process; Whisper NPU is tried with and without `STATIC_PIPELINE` | A driver crash loses one row; the property may be unnecessary |
+| 2026-12-08 | No device properties on Apple Silicon | The bindings call variadic C functions through fixed signatures, which is wrong on arm64 macOS |
+| 2026-12-08 | Spike models are built as short-lived Actions artifacts, not Releases, with licence files included | Official Nemotron card says OpenMDW-1.1, which allows redistribution with a licence copy. Developer to confirm before publishing Release packs |
+| 2026-12-08 | No sample clip in git; the developer records one on the laptop | Avoids committing voice data and licensed TTS audio |
+| 2026-12-08 | Copyright line reads "Lekha contributors" | Keeps personal names out of the public repo; change if wanted |

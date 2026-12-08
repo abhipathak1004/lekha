@@ -125,10 +125,9 @@ impl Network {
     }
 
     fn infer(&mut self) -> Result<()> {
-        self.request.infer().map_err(|e| {
-            let detail = openvino::get_last_error_message().unwrap_or_default();
-            anyhow!("inference failed: {e}: {detail}")
-        })
+        self.request
+            .infer()
+            .map_err(|e| anyhow!("inference failed: {e}"))
     }
 
     fn output(&self, name: &str) -> Result<Tensor> {
@@ -267,10 +266,7 @@ fn compile(core: &mut Core, xml: &Path, bin: &Path, device: &str) -> Result<Netw
             .map(str::to_owned)
             .context("model path is not valid UTF-8")
     };
-    let describe = |e: openvino::InferenceError| {
-        let detail = openvino::get_last_error_message().unwrap_or_default();
-        anyhow!("compiling {name} for {device}: {e}: {detail}")
-    };
+    let describe = |e: openvino::InferenceError| anyhow!("compiling {name} for {device}: {}", e);
     let model: Model = core
         .read_model_from_file(&utf8(xml)?, &utf8(bin)?)
         .map_err(describe)?;

@@ -3,17 +3,26 @@
 Tick items as you go. Phases follow `IMPLEMENTATION_PLAN.md` §11. Items marked 🖥 can only be verified on the Windows ThinkPad (Core Ultra 7 165U).
 
 ## Phase 0: Scaffold and hardware spikes
-- [ ] Cargo workspace with the crates from plan §9 (empty crates compile)
-- [ ] `.gitignore`, pre-commit hook (blocks audio, transcripts, `Documents/`, `eval/private/`), `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md`, `PRIVACY.md`
+- [x] Cargo workspace with the crates from plan §9 (empty crates compile)
+- [x] `.gitignore`, pre-commit hook (blocks audio, transcripts, `Documents/`, `eval/private/`), `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md`, `PRIVACY.md`
 - [ ] `ci.yml`: fmt, clippy, tests on `windows-latest` and `macos-latest`
+  - Written; not yet run (nothing pushed).
 - [ ] Tauri 2 shell with placeholder Svelte UI that builds on Mac and Windows
+  - Builds and launches on the Mac. Windows build pending first CI run.
 - [ ] `spike-devices`: list OpenVINO devices and driver versions 🖥
+  - Written; run on Mac CPU only.
 - [ ] `spike-whisper`: turbo INT8 on GPU and INT4 stateless on NPU, 60 s clip, print RTF 🖥
+  - Written; run on Mac CPU with whisper-tiny only. NPU/GPU pending.
 - [ ] `spike-nemotron`: community IR, chunked streaming, NPU then GPU then CPU, print RTF and text 🖥
+  - Written; transcribes correctly on Mac CPU (INT8). NPU/GPU and FP16 pending.
 - [ ] `spike-loopback`: record mic and loopback to two WAVs for 2 minutes 🖥
-- [ ] `lekha-cli eval`: WER/CER/RTF over `eval/private/*.wav` + `.txt`
+  - Written; type-checks for Windows, never run.
+- [x] `lekha-cli eval`: WER/CER/RTF over `eval/private/*.wav` + `.txt`
+  - Checked on Mac CPU with synthetic clips; the real eval set is still to be recorded.
 - [ ] `spikes.yml`: build `lekha-spikes.zip` (exes, OpenVINO DLLs, small models)
+  - Written; not yet run.
 - [ ] Verify the Rust `openvino-genai` crate covers needs (static pipeline, language, timestamps); else use `-sys` or a C++ shim
+  - Language and segment timestamps work; properties can be passed; word timestamps are not exposed. Static pipeline on NPU pending.
 - [ ] **STOP: developer runs spikes on the ThinkPad and shares results → write `docs/hardware-results.md`**
 - [ ] Decide defaults from results (live engine, device, refine engine)
 
@@ -30,6 +39,8 @@ Tick items as you go. Phases follow `IMPLEMENTATION_PLAN.md` §11. Items marked 
 ## Phase 2: Nemotron and languages
 - [ ] `nemotron.rs` streaming loop (preprocessor, chunked encoder with caches, RNNT greedy decode, prompt_id)
 - [ ] Golden test against NeMo reference output (CI)
+  - Check which mel frames are cached between chunks (we follow eddy-audio, whose cache includes one zeroed frame).
+  - Speech starting at the very first sample was garbled in a Hindi test; 300 ms of leading silence fixed it.
 - [ ] `tools/export_nemotron.py` (NeMo → ONNX static shapes → OpenVINO IR FP16 + INT8)
 - [ ] `tools/export_whisper.py` (multilingual turbo INT8, INT4 stateless for NPU, Hinglish fine-tune)
 - [ ] `tools/make_model_pack.py` (zip, `model.json`, SHA-256, license files)
@@ -59,6 +70,8 @@ Tick items as you go. Phases follow `IMPLEMENTATION_PLAN.md` §11. Items marked 
 - [ ] `release.yml`: NSIS installer with OpenVINO DLLs and the default pack, portable zip, `SHA256SUMS.txt`
 - [ ] `models.yml`: all packs → Release `models-vN`
 - [ ] Import-pack UI with checksum verification
+- [ ] Load OpenVINO only from the install folder (drop the PATH / environment fallback in release builds)
+- [ ] 🖥 Confirm with a network monitor that nothing, WebView2 included, makes a connection
 - [ ] First-run onboarding (mic test, loopback test, name/aliases, recording-consent reminder)
 - [ ] **Confirm Nemotron license before publishing packs** (see HANDOFF §5.5)
 - [ ] 🖥 Clean Windows 11 machine, no network: install → record → notes → ticked to-do

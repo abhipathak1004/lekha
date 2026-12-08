@@ -1,0 +1,131 @@
+name: spikes
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: Also build the model zips (about 4 GB in total)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Build
+        run: cargo build --release --locked -p spikes -p lekha-cli
+
+      - name: Download and verify the OpenVINO runtime
+        shell: pwsh
+        run: |
+          $spec = (Get-Content tools/openvino.json | ConvertFrom-Json).windows_x86_64
+          Invoke-WebRequest $spec.url -OutFile openvino.zip
+          $hash = (Get-FileHash openvino.zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $spec.sha256) { throw "OpenVINO checksum mismatch: $hash" }
+          Expand-Archive openvino.zip -DestinationPath openvino
+
+      - name: Assemble the portable folder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $out = New-Item -ItemType Directory -Force dist/lekha-spikes
+          Copy-Item target/release/spike-*.exe, target/release/lekha-cli.exe $out
+          Copy-Item spikes/package/* $out
+          Copy-Item LICENSE, THIRD_PARTY_NOTICES.md $out
+          New-Item -ItemType Directory -Force "$out/licenses" | Out-Null
+          Copy-Item licenses/* "$out/licenses"
+
+          $root = (Get-ChildItem openvino -Directory | Select-Object -First 1).FullName
+          Copy-Item "$root/runtime/bin/intel64/Release/*" $out -Include *.dll, *.json, *.xml, *.mvcmd
+          Copy-Item "$root/runtime/3rdparty/tbb/bin/*.dll" $out -Exclude *_debug.dll
+          Copy-Item "$root/docs/licensing" "$out/licenses/openvino" -Recurse
+
+          # The Visual C++ runtime, so nothing has to be installed on the laptop.
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Select-Object -Last 1
+          Copy-Item "$($crt.FullName)\*.dll" $out
+
+      # No NPU or GPU on CI runners: this proves the packaged DLLs load and that
+      # the CPU paths run on Windows.
+      - name: Smoke test the runtime
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\Windows\System32;C:\Windows"
+          dist/lekha-spikes/spike-devices.exe --out smoke
+          if ($LASTEXITCODE -ne 0) { throw "spike-devices failed" }
+
+      - name: Fetch models
+        if: inputs.models
+        run: >
+          python tools/fetch_spike_models.py --out models
+          whisper-large-v3-turbo-int8 whisper-large-v3-turbo-int4-npu
+          whisper-small-int8 nemotron35-int8 nemotron35-fp16
+
+      # Windows PowerShell, which can load System.Speech to make a test clip.
+      - name: Smoke test inference on the CPU
+        if: inputs.models
+        shell: powershell
+        run: |
+          $env:PATH = "C:\Windows\System32;C:\Windows"
+          Add-Type -AssemblyName System.Speech
+          $voice = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $voice.SetOutputToWaveFile("$PWD\smoke.wav")
+          $voice.Speak("Good morning everyone. We agreed to move the release to Friday.")
+          $voice.Dispose()
+          $exe = "dist/lekha-spikes"
+          & "$exe/spike-whisper.exe" --audio smoke.wav --models models --out smoke --model whisper-small-int8 --device CPU
+          & "$exe/spike-nemotron.exe" --audio smoke.wav --models models --out smoke --model nemotron35-int8 --device CPU
+          foreach ($name in "whisper", "nemotron") {
+            $rows = Get-Content "smoke/$name.json" | ConvertFrom-Json
+            $rows | Format-List
+            if ($rows | Where-Object error) { throw "$name failed on the CPU" }
+          }
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          Compress-Archive dist/lekha-spikes/* dist/lekha-spikes.zip
+          Get-FileHash dist/lekha-spikes.zip -Algorithm SHA256 | Format-List
+
+      # One zip per model, each holding models/<name>/, to stay under 2 GiB.
+      - name: Zip models
+        if: inputs.models
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force dist/models-zips | Out-Null
+          foreach ($model in Get-ChildItem models -Directory) {
+            # Each zip carries the licences it is redistributed under.
+            if ($model.Name -like "nemotron35-*") {
+              Copy-Item licenses/OpenMDW-1.1.txt $model.FullName
+            } else {
+              Copy-Item licenses/Whisper-MIT.txt, licenses/Apache-2.0.txt $model.FullName
+            }
+            $zip = "dist/models-zips/lekha-model-$($model.Name).zip"
+            # Windows' own tar keeps the models/<name>/ prefix inside the zip.
+            & "$env:SystemRoot\System32\tar.exe" -a -c -f $zip "models/$($model.Name)"
+            if ($LASTEXITCODE -ne 0) { throw "zipping $($model.Name) failed" }
+            if ((Get-Item $zip).Length -ge 2GB) { throw "$zip is 2 GiB or more" }
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lekha-spikes
+          path: dist/lekha-spikes.zip
+          compression-level: 0
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: inputs.models
+        with:
+          name: lekha-spike-models
+          path: dist/models-zips/*.zip
+          compression-level: 0
+          retention-days: 7

@@ -31,7 +31,7 @@ impl Whisper {
             .to_str()
             .context("model path is not valid UTF-8")?;
         let pipeline = WhisperPipeline::with_properties(dir, device, properties)
-            .map_err(|e| anyhow::anyhow!("loading Whisper on {device}: {e}{}", last_error()))?;
+            .map_err(|e| describe(&format!("loading Whisper on {device}"), &e))?;
         Ok(Self { pipeline })
     }
 
@@ -54,7 +54,7 @@ impl Whisper {
         let results = self
             .pipeline
             .generate(pcm16k, Some(&config))
-            .map_err(|e| anyhow::anyhow!("transcribing: {e}{}", last_error()))?;
+            .map_err(|e| describe("transcribing", &e))?;
 
         let mut chunks = Vec::new();
         if results.has_chunks()? {
@@ -74,11 +74,14 @@ impl Whisper {
     }
 }
 
-/// The runtime's own error text, which carries the detail that matters when a
-/// model fails to compile on the NPU.
-fn last_error() -> String {
+/// The runtime's own error text carries the detail that matters when a model
+/// fails to compile on the NPU. Append it unless the error already includes it.
+fn describe(context: &str, error: &dyn std::fmt::Display) -> anyhow::Error {
+    let message = error.to_string();
     match openvino::get_last_error_message() {
-        Some(message) => format!(": {message}"),
-        None => String::new(),
+        Some(detail) if !message.contains(detail.trim()) => {
+            anyhow::anyhow!("{context}: {message}: {detail}")
+        }
+        _ => anyhow::anyhow!("{context}: {message}"),
     }
 }

@@ -1,0 +1,61 @@
+# Hardware results
+
+**ThinkPad (Core Ultra 7 165U): not run yet.** Nothing about the NPU, the iGPU or
+WASAPI capture is verified.
+
+## What has run: development Mac, CPU only (8 Dec 2026)
+Apple M4 Pro, OpenVINO GenAI 2026.5.0. Audio was synthetic speech (macOS `say`),
+so the text quality says little about real meetings, and the speeds say nothing
+about the ThinkPad.
+
+| Check | Result |
+|---|---|
+| Nemotron 3.5 INT8, 14 s English clip | Words all correct, one full stop missed; RTF 0.04; slowest 1.12 s chunk took 0.05 s |
+| Nemotron 3.5 INT8, 4 s Hindi clip | Devanagari correct except the first two words (see below) |
+| Whisper tiny INT8, English | One word wrong; RTF 0.01; 5 timestamped chunks |
+| `lekha-cli eval`, both clips | Nemotron WER 7.4 % / CER 2.0 %; Whisper tiny WER 24.1 % / CER 23.8 % |
+| Rust log-mel vs the preprocessor graph | Mean difference about 0.03 to 0.04 (log units), largest 1.66. Probably reduced precision in the graph; compare with the x86 figure |
+| Nemotron peak memory | **3.7 to 4.0 GB**, against the plan's estimate of 1 to 1.5 GB (NPU may differ) |
+
+Observations to follow up:
+- The Hindi clip begins with speech at the first sample. The opening words came
+  out wrong until 300 ms of silence was put in front.
+- The memory figure is the one to watch: a Whisper refine pass must not be loaded
+  at the same time as Nemotron without measuring.
+
+## Test steps for the ThinkPad
+
+### Before you start
+1. Update the Intel NPU and graphics drivers if your company allows it, and note
+   both versions (Device Manager). OpenVINO 2026.5 may need a recent NPU driver.
+2. Push the repository to GitHub. Under **Actions**, check that `ci` passes, then
+   run the **spikes** workflow.
+3. Download the artifacts `lekha-spikes` and `lekha-spike-models` (you need to be
+   signed in to GitHub; each download is a zip containing zips). Artifacts are
+   served from a different host than github.com. If the work laptop blocks it,
+   download on the Mac and move the files through Google Drive.
+
+### Run
+Follow `README.txt` inside `lekha-spikes.zip`.
+
+### Record here
+| Spike | Pass criteria | Result |
+|---|---|---|
+| 0.1 devices | CPU, GPU, NPU listed with versions | |
+| 0.2 Whisper, GPU, turbo INT8 | RTF < 0.5, text correct | |
+| 0.2 Whisper, NPU, turbo INT4 | Compiles; RTF; with and without `STATIC_PIPELINE` | |
+| 0.2 Whisper, CPU, small INT8 | Baseline | |
+| 0.3 Nemotron, NPU (INT8 / FP16) | Compiles; RTF < 0.5; text not empty | |
+| 0.3 Nemotron, NPU encoder + CPU decoder | Faster or slower than all-NPU? | |
+| 0.3 Nemotron, GPU | RTF, text | |
+| 0.4 loopback | Both files clear; 0 discontinuities; headset replug survived | |
+| 0.5 eval | WER/CER table on ~10 private clips | |
+| 0.6 portable run | Not blocked by antivirus or SmartScreen | |
+
+For each row also note load time (first and cached) and peak memory from the
+printed table. If a model fails to compile, the JSON holds the full error.
+
+## Decision gate (from `phase0-spikes.md`)
+- An engine that fails on the NPU defaults to the GPU; its NPU work moves to Phase 6.
+- If neither NPU nor GPU is faster than real time, use Whisper small on the GPU
+  live and a larger refine pass afterwards.
