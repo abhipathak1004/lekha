@@ -1,7 +1,11 @@
 # Hardware results
 
-**ThinkPad (Core Ultra 7 165U): not run yet.** Nothing about the NPU, the iGPU or
-WASAPI capture is verified.
+**ThinkPad (Core Ultra 7 165U): no results.** Running the spikes raised a security
+concern there, and the Windows work is paused (see `ANDROID_PLAN.md`). Nothing
+about the NPU, the iGPU or WASAPI capture is verified. **Do not follow the
+ThinkPad steps below without clearing it with IT.**
+
+**OnePlus 11: nothing run yet.**
 
 ## What has run: development Mac, CPU only (8 Dec 2026)
 Apple M4 Pro, OpenVINO GenAI 2026.5.0. Audio was synthetic speech (macOS `say`),

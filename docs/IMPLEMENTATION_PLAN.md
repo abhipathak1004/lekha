@@ -1,3 +1,5 @@
+> **Paused (8 Dec 2026).** The Windows app is on hold; see `ANDROID_PLAN.md`. The diary, to-do and notes-format sections here still apply.
+
 # Lekha — Implementation Plan (v2)
 
 > **Lekha** (लेखा, "the record") is your private, on-device meeting diary for Windows.

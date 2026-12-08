@@ -93,3 +93,9 @@
 | 2026-12-08 | Spike models are built as short-lived Actions artifacts, not Releases, with licence files included | Official Nemotron card says OpenMDW-1.1, which allows redistribution with a licence copy. Developer to confirm before publishing Release packs |
 | 2026-12-08 | No sample clip in git; the developer records one on the laptop | Avoids committing voice data and licensed TTS audio |
 | 2026-12-08 | Copyright line reads "Lekha contributors" | Keeps personal names out of the public repo; change if wanted |
+| 2026-12-08 | **Pivot to Android** (OnePlus 11); Windows app paused, code kept | Running the spikes raised a security concern on the work laptop |
+| 2026-12-08 | Phone records laptop speakers and the user through its mic; one channel | Developer's choice; no Me/Others labels |
+| 2026-12-08 | Notes by Gemini API (user's key and model name) or copy and paste | Developer's choice; ends the "no network" rule for this one request |
+| 2026-12-08 | Speech stays on the phone, via sherpa-onnx | It ships Nemotron 3.5 streaming INT8 and an Android AAR; OpenVINO does not apply |
+| 2026-12-08 | Developer decided company approval is not a concern for this project | Developer's call and responsibility; consent reminder stays in the app |
+

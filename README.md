@@ -1,11 +1,11 @@
 # Lekha
 
-**Lekha** (लेखा, "the record") is a private, on-device meeting diary for Windows 11:
-local transcription in English, Hindi and Hinglish on the Intel NPU and GPU, a
-diary of meetings and a to-do list of action items.
+**Lekha** (लेखा, "the record") is a meeting diary: transcription on your own device
+in English, Hindi and Hinglish, with a to-do list of action items.
 
-> **Status: Phase 0.** There is no usable app yet. The repository holds the plan,
-> the hardware spikes and a placeholder window. See `docs/TASKS.md`.
+> **Direction changed on 8 Dec 2026.** Lekha is becoming an **Android app**
+> (`docs/ANDROID_PLAN.md`), which is not built yet. The Windows app below is
+> paused. Do not run it on a managed work computer.
 
 ## Layout
 | Path | Contents |
@@ -61,9 +61,6 @@ cargo run --release -p spikes --bin spike-nemotron -- --audio your.wav --models 
 
 Device properties (such as the compile cache) are skipped on Apple Silicon; see
 `lekha_devices::properties_supported`.
-
-## Running the spikes on the Windows laptop
-See `docs/hardware-results.md`.
 
 ## Licence
 MIT. Third-party components: `THIRD_PARTY_NOTICES.md`.
