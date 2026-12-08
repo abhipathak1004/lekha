@@ -10,18 +10,22 @@ import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +36,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -57,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.lekha.core.Wav
 import java.io.File
 import java.io.IOException
@@ -78,18 +85,75 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             val colors =
                 if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            MaterialTheme(colorScheme = colors) { RecordScreen() }
+            MaterialTheme(colorScheme = colors) { LekhaApp() }
+        }
+    }
+}
+
+private enum class Page(val title: Int) {
+    RECORD(R.string.tab_record),
+    TASKS(R.string.tab_tasks),
+    SETTINGS(R.string.tab_settings)
+}
+
+@Composable
+private fun LekhaApp() {
+    var tab by rememberSaveable { mutableStateOf(Page.RECORD) }
+    // The recording whose notes are open. Saved, because the user leaves the app
+    // to paste into an assistant and it may be closed meanwhile.
+    var notesFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val notes: NotesViewModel = viewModel()
+    val tasks: TasksViewModel = viewModel()
+    val transcription by TranscriptionService.status.collectAsStateWithLifecycle()
+    KeepScreenOn(transcription.running)
+    val recording = notesFor?.let(::File)?.takeIf { it.exists() }
+    LaunchedEffect(recording) { recording?.let(notes::open) }
+    BackHandler(enabled = recording != null) { notesFor = null }
+
+    Scaffold(
+        topBar = {
+            PrimaryTabRow(selectedTabIndex = tab.ordinal, modifier = Modifier.statusBarsPadding()) {
+                Page.entries.forEach {
+                    Tab(
+                        selected = tab == it,
+                        onClick = {
+                            tab = it
+                            notesFor = null
+                        },
+                        text = { Text(stringResource(it.title)) }
+                    )
+                }
+            }
+        }
+    ) { insets ->
+        Box(modifier = Modifier.fillMaxSize().padding(insets).imePadding()) {
+            when {
+                recording != null -> NotesScreen(
+                    model = notes,
+                    recording = recording,
+                    onBack = { notesFor = null },
+                    onSaved = {
+                        notesFor = null
+                        tab = Page.TASKS
+                    }
+                )
+
+                tab == Page.RECORD -> RecordScreen(onNotes = { notesFor = it.path })
+
+                tab == Page.TASKS -> TasksScreen(tasks)
+
+                else -> SettingsScreen()
+            }
         }
     }
 }
 
 @Composable
-private fun RecordScreen() {
+private fun RecordScreen(onNotes: (File) -> Unit) {
     val context = LocalContext.current
     val status by RecordingService.status.collectAsStateWithLifecycle()
     val transcription by TranscriptionService.status.collectAsStateWithLifecycle()
     val modelInstalled = remember(status.file, transcription.file) { SpeechModel.installed(context) }
-    KeepScreenOn(transcription.running)
     // Bumped to re-read the folder after a change.
     var revision by remember { mutableIntStateOf(0) }
     val recordings = remember(status.file, revision) { Recordings.list(context, status.file) }
@@ -111,51 +175,50 @@ private fun RecordScreen() {
         }
     }
 
-    Scaffold { insets ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(insets),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium) }
-            item { Text(stringResource(R.string.hint), style = MaterialTheme.typography.bodyMedium) }
-            item {
-                if (status.recording) {
-                    Live(status)
-                } else {
-                    Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            val seen = context.preferences().getBoolean(CONSENT_SEEN, false)
-                            if (seen) record() else askConsent = true
-                        }
-                    ) { Text(stringResource(R.string.record)) }
-                }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium) }
+        item { Text(stringResource(R.string.hint), style = MaterialTheme.typography.bodyMedium) }
+        item {
+            if (status.recording) {
+                Live(status)
+            } else {
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        val seen = context.preferences().getBoolean(CONSENT_SEEN, false)
+                        if (seen) record() else askConsent = true
+                    }
+                ) { Text(stringResource(R.string.record)) }
             }
-            if (denied) item { Warning(stringResource(R.string.permissions_needed)) }
-            status.error?.let { item { Warning(stringResource(it)) } }
-            item { Text(stringResource(R.string.recordings), style = MaterialTheme.typography.titleMedium) }
-            if (recordings.isEmpty()) item { Text(stringResource(R.string.no_recordings)) }
-            if (!modelInstalled) item { Text(stringResource(R.string.model_missing)) }
-            if (transcription.failed) item { Warning(stringResource(R.string.transcription_failed)) }
-            items(recordings, key = File::getName) { file ->
-                RecordingRow(
-                    file = file,
-                    transcription = transcription,
-                    // Not while recording: capture comes first.
-                    canTranscribe = modelInstalled && !status.recording && !transcription.running,
-                    onSave = { save(file) },
-                    onDeleted = { revision++ }
-                )
-            }
+        }
+        if (denied) item { Warning(stringResource(R.string.permissions_needed)) }
+        status.error?.let { item { Warning(stringResource(it)) } }
+        item { Text(stringResource(R.string.recordings), style = MaterialTheme.typography.titleMedium) }
+        if (recordings.isEmpty()) item { Text(stringResource(R.string.no_recordings)) }
+        if (!modelInstalled) item { Text(stringResource(R.string.model_missing)) }
+        if (transcription.failed) item { Warning(stringResource(R.string.transcription_failed)) }
+        items(recordings, key = File::getName) { file ->
+            RecordingRow(
+                file = file,
+                transcription = transcription,
+                // Not while recording: capture comes first.
+                canTranscribe = modelInstalled && !status.recording && !transcription.running,
+                onSave = { save(file) },
+                onNotes = { onNotes(file) },
+                onDeleted = { revision++ }
+            )
         }
     }
 
     if (askConsent) {
         Confirm(
-            title = R.string.consent_title,
-            body = R.string.consent_body,
-            confirm = R.string.consent_agree,
+            title = stringResource(R.string.consent_title),
+            body = stringResource(R.string.consent_body),
+            confirm = stringResource(R.string.consent_agree),
             onDismiss = { askConsent = false },
             onConfirm = {
                 context.preferences().edit { putBoolean(CONSENT_SEEN, true) }
@@ -239,6 +302,7 @@ private fun RecordingRow(
     transcription: TranscriptionStatus,
     canTranscribe: Boolean,
     onSave: () -> Unit,
+    onNotes: () -> Unit,
     onDeleted: () -> Unit
 ) {
     val context = LocalContext.current
@@ -263,7 +327,10 @@ private fun RecordingRow(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(stringResource(R.string.keep_open), style = MaterialTheme.typography.bodySmall)
             }
-            Row {
+            FlowRow {
+                if (transcript != null && !busy) {
+                    TextButton(onClick = onNotes) { Text(stringResource(R.string.notes)) }
+                }
                 when {
                     busy -> TextButton(onClick = { TranscriptionService.cancel(context) }) {
                         Text(stringResource(R.string.cancel))
@@ -304,9 +371,9 @@ private fun RecordingRow(
 
     if (confirmDelete) {
         Confirm(
-            title = R.string.delete_title,
-            body = R.string.delete_body,
-            confirm = R.string.delete,
+            title = stringResource(R.string.delete_title),
+            body = stringResource(R.string.delete_body),
+            confirm = stringResource(R.string.delete),
             onDismiss = { confirmDelete = false },
             onConfirm = {
                 confirmDelete = false
@@ -337,22 +404,6 @@ private fun TranscriptDialog(text: String, stats: String, onDismiss: () -> Unit,
             onAgain?.let { TextButton(onClick = it) { Text(stringResource(R.string.transcribe_again)) } }
         }
     )
-}
-
-@Composable
-private fun Confirm(title: Int, body: Int, confirm: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(title)) },
-        text = { Text(stringResource(body)) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(confirm)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
-}
-
-@Composable
-private fun Warning(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.error)
 }
 
 private fun Context.preferences() = getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)

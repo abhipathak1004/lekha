@@ -61,6 +61,17 @@ not slow with heat (battery was 37.7 °C afterwards). The text was the same leng
 as in the first run.
 
 ## Test steps for the OnePlus 11
+### Notes and to-dos
+| Step | Expected | Result |
+|---|---|---|
+| Settings: enter your name and nicknames | Kept after closing the app | |
+| A transcribed recording: **Notes → Copy for an assistant**, paste into one, copy the reply, **Paste the reply** | Review screen with editable items | |
+| **Save** | To-do tab lists them, grouped by date; yours marked by name | |
+| Tick one, then untick it | Moves to Done and back; survives closing the app | |
+| Paste the same reply again and save | No duplicates | |
+| Settings: save an API key and model name, then **Create notes with …** | Confirmation first, then the review screen | |
+| Enter a wrong key | A clear message, no crash | |
+
 ### Speech model (development builds)
 Download and unpack `sherpa-onnx-whisper-turbo.tar.bz2` from the sherpa-onnx
 `asr-models` release, then with the phone connected:

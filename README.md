@@ -8,8 +8,9 @@ in English, Hindi and Hinglish, with a to-do list of action items.
 > paused. Do not run it on a managed work computer.
 
 ## Android app
-It records meetings and transcribes them on the phone (about 0.6 times the length of the audio, with the screen on). Diary
-and to-dos are not in it yet. Needs JDK 21 and the Android command-line SDK; put `sdk.dir=...` in
+It records meetings, transcribes them on the phone (about 0.6 times the length
+of the audio, with the screen on), and turns notes into a to-do list. The diary
+is not built yet. Needs JDK 21 and the Android command-line SDK; put `sdk.dir=...` in
 `android/local.properties`, then fetch the speech library once:
 
 ```bash

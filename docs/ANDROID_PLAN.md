@@ -46,8 +46,10 @@ Rules for the key and the network call:
   Google may use submitted text to improve its products and people may review it;
   on a **billing-enabled** project it does not use it for that
   ([terms](https://ai.google.dev/gemini-api/terms), read 8 Dec 2026).
-- To check before coding: the request format. `generateContent` still works but
-  Google now calls it legacy and recommends the Interactions API.
+- Request format: the **Interactions API** (Google now calls `generateContent`
+  legacy), with `store: false` because it otherwise keeps requests and replies.
+  Checked in the docs on 8 Dec 2026; not yet tried with a real key.
+- Every send is confirmed on screen. Redirects are not followed.
 
 ## 5. Speech
 - Runtime: **sherpa-onnx** (Apache-2.0), with a prebuilt Android AAR (2.0.3).

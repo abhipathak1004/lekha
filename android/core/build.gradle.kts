@@ -18,6 +18,9 @@ kotlin {
 }
 
 dependencies {
+    // Android has org.json built in; the library is only for compiling and testing.
+    compileOnly(libs.json)
+    testImplementation(libs.json)
     testImplementation(kotlin("test"))
 }
 

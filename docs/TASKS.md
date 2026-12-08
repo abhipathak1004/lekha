@@ -23,12 +23,13 @@ Items marked 📱 can only be verified on the OnePlus 11.
 
 ## A2: Notes and to-dos
 - [x] `LEKHA-NOTES v1` parser with loose fallback and tests
-- [ ] Review dialog
-- [ ] Copy-for-assistant and paste-back
-  - Prompt builder with long-meeting parts is done and tested; no screen yet.
-- [ ] Settings: Gemini API key (Keystore) and model name, with the data terms shown
-- [ ] Gemini request (check the current API format first)
-- [ ] To-do lists, tick and undo, reminders
+- [ ] 📱 Review screen
+- [ ] 📱 Copy-for-assistant and paste-back
+- [ ] 📱 Settings: Gemini API key (Keystore) and model name, with the data terms shown
+- [ ] 📱 Gemini request (Interactions API, `store: false`); not yet tried with a real key
+- [ ] 📱 To-do list with tick and undo
+  - The five items above are built and the app launches on the phone; the flows have not been used yet.
+- [ ] Reminders
 
 ## A3: Diary and search
 - [ ] Storage from `schema.sql`, full-text search, Markdown export

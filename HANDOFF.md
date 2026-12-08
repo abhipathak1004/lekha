@@ -109,3 +109,7 @@
 | 2026-12-08 | Split audio at quiet points in our own code rather than adding a VAD model | Enough to measure with; revisit Silero VAD if cuts or silence handling disappoint |
 | 2026-12-08 | sherpa-onnx 2.0.3 AAR fetched at build time with a pinned SHA-256, not committed | 52 MB binary |
 | 2026-12-08 | Keep the screen on while transcribing | With the screen off the OnePlus 11 took 6 to 11 minutes for a piece that takes 13 s |
+| 2026-12-08 | Gemini through the Interactions API with `store: false`; default model `gemini-3.5-flash-lite`, editable | Current recommended API; it stores requests unless told not to |
+| 2026-12-08 | Notes and tasks in Android's own SQLite; no Room | Two tables; avoids an annotation processor |
+| 2026-12-08 | Deleting a recording keeps its notes and tasks | To-dos should outlive the audio |
+| 2026-12-08 | Internet permission added for the one Gemini request | As planned; cleartext traffic stays disabled |
