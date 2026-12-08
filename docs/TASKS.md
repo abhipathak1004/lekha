@@ -5,10 +5,10 @@ Tick items as you go. Phases follow `IMPLEMENTATION_PLAN.md` §11. Items marked 
 ## Phase 0: Scaffold and hardware spikes
 - [x] Cargo workspace with the crates from plan §9 (empty crates compile)
 - [x] `.gitignore`, pre-commit hook (blocks audio, transcripts, `Documents/`, `eval/private/`), `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md`, `PRIVACY.md`
-- [ ] `ci.yml`: fmt, clippy, tests on `windows-latest` and `macos-latest`
-  - Written; not yet run (nothing pushed).
-- [ ] Tauri 2 shell with placeholder Svelte UI that builds on Mac and Windows
-  - Builds and launches on the Mac. Windows build pending first CI run.
+- [x] `ci.yml`: fmt, clippy, tests on `windows-latest` and `macos-latest`
+  - Passed on both runners (8 Dec 2026, commit b2aceee).
+- [x] Tauri 2 shell with placeholder Svelte UI that builds on Mac and Windows
+  - Launches on the Mac; compiles on Windows in CI. The window has not been opened on Windows.
 - [ ] `spike-devices`: list OpenVINO devices and driver versions 🖥
   - Written; run on Mac CPU only.
 - [ ] `spike-whisper`: turbo INT8 on GPU and INT4 stateless on NPU, 60 s clip, print RTF 🖥
