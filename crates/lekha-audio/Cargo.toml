@@ -1,0 +1,11 @@
+[package]
+name = "lekha-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+hound.workspace = true
+rubato.workspace = true

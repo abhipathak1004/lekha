@@ -1,0 +1,27 @@
+# Build output
+target/
+node_modules/
+app/ui/dist/
+app/src-tauri/gen/
+
+# Private data: never commit recordings, transcripts or the diary
+eval/private/
+Documents/
+*.wav
+!assets/*.wav
+*.flac
+*.mp3
+*.m4a
+*.db
+*.db-wal
+*.db-shm
+
+# Models and runtime caches
+/models/
+ov_cache/
+spike-results/
+*.bin
+
+.DS_Store
+.env
+.claude/settings.local.json

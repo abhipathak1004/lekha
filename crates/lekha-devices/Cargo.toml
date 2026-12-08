@@ -1,0 +1,13 @@
+[package]
+name = "lekha-devices"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+openvino.workspace = true
+openvino-sys.workspace = true
+openvino-genai.workspace = true
+serde.workspace = true

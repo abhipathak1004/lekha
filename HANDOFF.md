@@ -1,0 +1,87 @@
+# HANDOFF — Lekha
+
+*Written 8 Dec 2026 at the end of the planning session. Nothing has been built yet: there is no code, only research and a plan.*
+
+## 1. The user's request in their own words (condensed)
+- A local Windows app that keeps taking notes of every meeting they join.
+- Runs locally, with a **local speech-to-text model**.
+- Use the **Intel GPU and NPU from the first draft**.
+- Support multiple engines, **Whisper and NVIDIA Nemotron**, selectable.
+- **Inference lives inside the app** (no separate server).
+- **Hindi, English and Hinglish.**
+- **Company laptop blocks Ollama and Hugging Face**, so everything must come from **one GitHub repo** (Releases for large files). Google Drive and GitHub downloads work.
+- **Summaries: copy and paste into Microsoft 365 Copilot** (the Copilot API isn't available to them). The app only transcribes.
+- Add a **diary** (all meeting notes well kept) and a **to-do list** where action items can be ticked off.
+- **Use Rust wherever possible** to keep memory low.
+- Developed on a **personal Mac**, pushed to a **public GitHub repo**.
+- Name: "innovative and professional", so we chose **Lekha**.
+
+## 2. Environment facts
+| Item | Value |
+|---|---|
+| Target machine | Lenovo ThinkPad, **Intel Core Ultra 7 165U** (Meteor Lake: NPU, Intel Graphics iGPU), 32 GB RAM, **Windows 11** |
+| RAM budget | up to **10 GB** |
+| Audio | **Headset in the office, headphones at home**, so use separate Me/Others channels |
+| Dev machine | personal Mac |
+| Downloads allowed at work | github.com and Google Drive |
+| Blocked at work | Ollama, Hugging Face |
+
+## 3. Decisions made (see `docs/IMPLEMENTATION_PLAN.md` for the detail)
+- **Stack:** Rust workspace + Tauri 2 + Svelte 5. Python only in CI for model conversion.
+- **Inference:** OpenVINO in-process, using the `openvino-genai` crate (Whisper) and the `openvino` crate (Nemotron streaming loop, VAD). OpenVINO is the only runtime found that reaches the Intel NPU.
+- **Engines:** (A) Whisper through OpenVINO GenAI. (B) NVIDIA Nemotron 3.5 ASR Streaming 0.6B, a streaming FastConformer-RNNT with our own Rust streaming loop. Both sit behind an `AsrEngine` trait with a `model.json` manifest per pack.
+- **Default live engine:** Nemotron 3.5 on the NPU. **Refine pass:** Whisper Hinglish fine-tune on the GPU after the meeting, on mains power (Phase 6).
+- **Audio:** `wasapi` crate, mic → "Me", loopback → "Others", 48 kHz → 16 kHz with `rubato`.
+- **Copilot:** manual copy and paste both ways. The prompt forces a `LEKHA-NOTES v1` format (see `docs/copilot-format.md`) so we can parse action items into the to-do list.
+- **Storage:** Markdown files as the source of truth plus SQLite (FTS5) for the index and to-do state. Folder `Documents\Lekha`. Daily zip backups.
+- **Packaging:** Tauri NSIS installer with the default pack bundled, plus a portable zip. Large packs ship as GitHub Release zips (each under 2 GiB) and are imported via Settings → Models → Import pack, with SHA-256 checks.
+- **Hinglish:** Auto mode uses Nemotron; "Roman Hinglish" adds a rule-based Devanagari → Roman transliterator plus an editable dictionary. The refine pass uses a Roman-output Whisper fine-tune.
+
+## 4. Research findings (with sources). Verify before relying on them.
+- **Existing OSS projects** (we chose to build rather than fork, because of Rust, Nemotron, the diary and to-do features, and NPU needs): Meetily (MIT, Rust/Tauri, Whisper/Parakeet, Ollama; auto-detect is Pro-only) <https://github.com/Zackriya-Solutions/meetily>; Meeting Assistant (joactr, Windows) <https://github.com/joactr/meeting-assistant>; LocalScribe (C#/WPF, whisper.cpp) <https://github.com/imnotwallace/LocalScribe>; Anarlog/Char (MIT, local-first, SQLite) <https://github.com/fastrepl/anarlog>. **Worth skimming Meetily's audio capture and Anarlog's data model before writing ours.**
+- **Rust bindings:** `openvino-genai` (safe bindings with `WhisperPipeline`) <https://docs.rs/openvino-genai>; `openvino-rs` (Intel) <https://github.com/intel/openvino-rs> (needs OpenVINO 2025.1 or later); `wasapi` crate <https://github.com/HEnquist/wasapi-rs>.
+- **Whisper on NPU:** needs `STATIC_PIPELINE` and models exported with `--disable-stateful`. <https://openvinotoolkit.github.io/openvino.genai/docs/samples/js/whisper_speech_recognition>. An INT4 turbo model for NPU exists: <https://huggingface.co/FluidInference/whisper-large-v3-turbo-int4-ov-npu>.
+- **Nemotron 3.5 ASR Streaming 0.6B** (June 2026): 40 locales incl. hi-IN with auto language detection <https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b>. NVIDIA claims Hindi-English code-switching support <https://perspectives.nvidia.com/nemotron-speech/task/faq/what-open-speech-models-handle-hindi-english-or-mandarin-english-code-switching/> (vendor claim, untested).
+- **Community OpenVINO IR of Nemotron 3.5:** <https://huggingface.co/FluidInference/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b-ov>. Chunk = 112 mel frames + 9 cache frames (121); encoder caches `cache_channel [1,24,56,1024]`, `cache_time [1,24,1024,8]`, `cache_len [1]`; 128-bin log-mel at 16 kHz; RNNT decoder = 2×LSTM (640 units); joint vocab 13088 with blank = 13087; per-chunk `prompt_id` (auto = 101, see `metadata.json`). Sizes: fp32 ≈ 2.5 GB, fp16 ≈ 1.3 GB, int8 ≈ 749 MB. It was measured only on a Xeon CPU (RTFx ≈ 3.66×). **No NPU or iGPU numbers are published.** It targets a runtime called `eddy-audio` (<https://github.com/FluidInference/eddy-audio>), whose language and Windows support we did not confirm.
+- **NPU precedent:** Parakeet TDT 0.6B v2 ran at about 38× real time on the NPU of a Core Ultra 7 155H (Meteor Lake, same generation) via `eddy`. <https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v2-ov>. Known NPU pitfalls: dynamic shapes fail to compile (use static chunk shapes), some INT8 ONNX graphs break, and negative `LogSoftmax` axes need normalising (<https://github.com/FluidInference/eddy-audio/pull/13>).
+- **Hinglish models:** Oriserve Whisper-Hindi2Hinglish (Apache-2.0; emits Roman script) <https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Swift>; Trelis Whisper Hinglish preview (check license) <https://huggingface.co/Trelis/whisper-hinglish-preview>; AI4Bharat IndicConformer (MIT, Hindi) <https://github.com/AI4Bharat/IndicConformerASR>.
+- **GitHub limits:** release assets under 2 GiB each; git files blocked over 100 MiB. <https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github>
+- **Copilot Chat API** exists but needs a Microsoft 365 Copilot add-on license and delegated tokens, and the free Copilot Chat has no API. The user chose copy and paste, so that's out of scope.
+- **Windows 11 is required for the Intel NPU driver** <https://downloadmirror.intel.com/870903/NPU_Win_Release_Notes_v32.0.100.4511.pdf>.
+
+## 5. Unverified assumptions and open risks. Check these first.
+1. **The Rust `openvino-genai` crate may not expose everything we need** (NPU properties like `STATIC_PIPELINE`, word timestamps, language config). Fallbacks: `openvino-genai-sys` (C API) or a small C++ shim built in CI.
+2. **OpenVINO ↔ crate version compatibility** has to be pinned, and runtime linking with bundled DLLs must work from a Tauri app.
+3. **Nemotron on the Meteor Lake NPU** is unproven (no published numbers). It may need a graph rewrite or may fall back to the GPU. Phase 0 spike 0.3 decides this.
+4. **Nemotron ONNX/IR export with static streaming shapes** is our own work to do in CI (NeMo → ONNX → OpenVINO IR + NNCF INT8). The community IR is a shortcut and a reference.
+5. **Nemotron license for redistributing converted weights.** NVIDIA pages show **OpenMDW-1.1** in some places and the **NVIDIA Open Model License** in others, and one community port's provenance was questioned. **Read the official model card before publishing packs.** Fallback: publish the conversion script and let CI build packs privately.
+6. **Hinglish quality** of Nemotron (mixed script output) is unmeasured. The Roman transliteration is approximate.
+7. **Model RAM figures** in the plan are estimates.
+8. **Copilot may not follow the `LEKHA-NOTES v1` format.** The parser needs a loose fallback.
+9. **Antivirus/SmartScreen** may block an unsigned exe or DLLs on the work laptop.
+10. **Workplace policy:** the developer should confirm they may publish this and run it at work, and should respect recording-consent rules. Remind them in onboarding.
+
+## 6. Open questions with defaults (change anytime)
+| Question | Default |
+|---|---|
+| Hinglish output script | Roman |
+| Keep audio after a meeting | No (optional 7 days for the refine pass) |
+| Morning digest time | 09:30 |
+| Storage folder | `Documents\Lekha` (local, not OneDrive) |
+| GitHub username / repo visibility | Public repo `lekha` (username not given) |
+
+## 7. How to start (first session with Claude Code)
+1. `git init lekha`, then copy this folder's `CLAUDE.md`, `HANDOFF.md` and `docs/` into it.
+2. Scaffold the Cargo workspace per `docs/IMPLEMENTATION_PLAN.md` §9, plus the Tauri 2 shell with a placeholder UI.
+3. Write the **Phase 0 spike binaries** (`docs/phase0-spikes.md`) and the `spikes.yml` workflow so the developer can run them on the ThinkPad.
+4. Write `ci.yml`, the pre-commit hook and the `.gitignore` rules.
+5. **Stop and ask the developer to run the spikes** on the ThinkPad and share the output before building Phase 1.
+6. Use `docs/schema.sql` and `docs/copilot-format.md` when you reach Phase 4.
+
+## 8. Decision log (append here)
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-08 | Build new instead of forking Meetily | Rust + Nemotron + NPU + diary/to-do requirements; fork would fight its design |
+| 2026-12-08 | Copilot via copy and paste | No Copilot API license; avoids IT approval |
+| 2026-12-08 | OpenVINO as the single runtime | Only practical path to the Intel NPU |
+| 2026-12-08 | Tauri 2 + Svelte over Qt | Low idle memory; WebView can be destroyed when hidden |

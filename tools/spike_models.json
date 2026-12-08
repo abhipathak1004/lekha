@@ -1,0 +1,34 @@
+{
+  "whisper-large-v3-turbo-int8": {
+    "repo": "OpenVINO/whisper-large-v3-turbo-int8-ov",
+    "revision": "b568445dd5dc8c695bde596f8acbb4694fd6ba64",
+    "license": "MIT"
+  },
+  "whisper-large-v3-turbo-int4-npu": {
+    "repo": "FluidInference/whisper-large-v3-turbo-int4-ov-npu",
+    "revision": "2e8fe5d17cf32c8b997941667285bfec0cc69d4a",
+    "license": "Apache-2.0"
+  },
+  "whisper-small-int8": {
+    "repo": "OpenVINO/whisper-small-int8-ov",
+    "revision": "5b831719e093f86e1970be663e524fe001489f9b",
+    "license": "Apache-2.0"
+  },
+  "whisper-tiny-int8": {
+    "repo": "OpenVINO/whisper-tiny-int8-ov",
+    "revision": "a850762d97243dee30f46ca309720541af619ab0",
+    "license": "Apache-2.0"
+  },
+  "nemotron35-int8": {
+    "repo": "FluidInference/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b-ov",
+    "revision": "37941079f4b589a4604e37003944a3c7fdd2c434",
+    "subfolder": "int8",
+    "license": "OpenMDW-1.1"
+  },
+  "nemotron35-fp16": {
+    "repo": "FluidInference/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b-ov",
+    "revision": "37941079f4b589a4604e37003944a3c7fdd2c434",
+    "subfolder": "fp16",
+    "license": "OpenMDW-1.1"
+  }
+}

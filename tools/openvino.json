@@ -1,0 +1,11 @@
+{
+  "release": "2026.5.0",
+  "windows_x86_64": {
+    "url": "https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/2026.5/windows/openvino_genai_windows_2026.5.0.0_x86_64.zip",
+    "sha256": "08315b3a2d94b2aa32a9d8bbf9e06cc2f745c87b01e2155878f790f2c2881514"
+  },
+  "macos_arm64": {
+    "url": "https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/2026.5/macos/openvino_genai_macos_12_6_2026.5.0.0_arm64.tar.gz",
+    "sha256": "516bf39873a8a759f68fa29d46cdeb713e305fc26584842a924e805e32111ac4"
+  }
+}

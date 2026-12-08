@@ -1,0 +1,32 @@
+#!/bin/sh
+# Blocks recordings, transcripts, diary data and oversized files from entering
+# this public repo. Enable once per clone: git config core.hooksPath .githooks
+fail=0
+max=99000000
+
+while IFS= read -r f; do
+  lower=$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')
+  reason=""
+  case "$lower" in
+    eval/private/*) reason="private evaluation data" ;;
+    documents/*|*/documents/*) reason="diary folder" ;;
+    models/*) reason="model files" ;;
+    assets/sample_60s.wav) ;;
+    *.wav|*.flac|*.mp3|*.m4a) reason="audio file" ;;
+    transcript.md|*/transcript.md|*.jsonl) reason="transcript" ;;
+    notes.md|*/notes.md|journal.md|*/journal.md|meeting.json|*/meeting.json) reason="diary file" ;;
+    *.db|*.db-wal|*.db-shm) reason="database" ;;
+  esac
+  if [ -z "$reason" ]; then
+    size=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+    [ "$size" -gt "$max" ] && reason="larger than 99 MB"
+  fi
+  if [ -n "$reason" ]; then
+    echo "pre-commit: blocked '$f' ($reason)" >&2
+    fail=1
+  fi
+done <<LIST
+$(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACMR)
+LIST
+
+exit $fail
