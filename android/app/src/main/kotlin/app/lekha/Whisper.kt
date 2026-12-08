@@ -12,7 +12,7 @@ import java.io.File
  * The language is detected automatically. There is deliberately no "Hindi"
  * setting: forcing it made this model loop on mixed speech.
  */
-class Whisper(folder: File, threads: Int) : AutoCloseable {
+class Whisper(folder: File, threads: Int, provider: String = "cpu") : AutoCloseable {
     private val recognizer = OfflineRecognizer(
         config = OfflineRecognizerConfig(
             modelConfig = OfflineModelConfig(
@@ -25,6 +25,7 @@ class Whisper(folder: File, threads: Int) : AutoCloseable {
                 tokens = File(folder, "turbo-tokens.txt").path,
                 modelType = "whisper",
                 numThreads = threads,
+                provider = provider,
                 debug = false
             )
         )

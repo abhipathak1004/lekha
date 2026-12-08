@@ -32,4 +32,6 @@
     <string name="close">Close</string>
     <string name="model_missing">The speech model is not on this phone yet, so recordings cannot be transcribed.</string>
     <string name="transcription_failed">Transcription failed. The recording is unchanged.</string>
+    <string name="keep_open">Keep Lekha open. The screen stays on, because with it off this takes many times longer.</string>
+    <string name="transcribe_again">Transcribe again</string>
 </resources>

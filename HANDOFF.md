@@ -108,3 +108,4 @@
 | 2026-12-08 | Speech model is Whisper large-v3-turbo INT8, not Nemotron; transcribe after recording | Clearly better on the first phone clip (one mostly English sample, judged by reading) |
 | 2026-12-08 | Split audio at quiet points in our own code rather than adding a VAD model | Enough to measure with; revisit Silero VAD if cuts or silence handling disappoint |
 | 2026-12-08 | sherpa-onnx 2.0.3 AAR fetched at build time with a pinned SHA-256, not committed | 52 MB binary |
+| 2026-12-08 | Keep the screen on while transcribing | With the screen off the OnePlus 11 took 6 to 11 minutes for a piece that takes 13 s |

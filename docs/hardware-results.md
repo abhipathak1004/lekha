@@ -39,6 +39,21 @@ At this rate an hour-long meeting takes about 73 minutes. No crash. Not recorded
 whether the screen was on, phone temperature, battery use. Text quality not yet
 reported.
 
+### Screen off slows transcription drastically
+Debug benchmark, two pieces of 23 s average, Whisper turbo, CPU:
+
+| Threads | Screen | Seconds per piece | Note |
+|---|---|---|---|
+| 4 | off, only just | 13.3, 13.9 | RTF 0.60 |
+| 5 | off, then on | 373.0, 13.1 | |
+| 3 | off, then on | 648.9, 46.7 | |
+
+After the screen had been off for a while the app was in Android's `restricted`
+CPU set. The 1.21 real-time factor above was probably affected too. The app now
+keeps the screen on while it transcribes. Thread counts have **not** been compared
+fairly yet. To check: whether letting Lekha run in the background in the phone's
+battery settings avoids the slowdown.
+
 ## Test steps for the OnePlus 11
 ### Speech model (development builds)
 Download and unpack `sherpa-onnx-whisper-turbo.tar.bz2` from the sherpa-onnx

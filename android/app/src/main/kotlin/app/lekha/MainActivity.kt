@@ -38,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -87,6 +89,7 @@ private fun RecordScreen() {
     val status by RecordingService.status.collectAsStateWithLifecycle()
     val transcription by TranscriptionService.status.collectAsStateWithLifecycle()
     val modelInstalled = remember(status.file, transcription.file) { SpeechModel.installed(context) }
+    KeepScreenOn(transcription.running)
     // Bumped to re-read the folder after a change.
     var revision by remember { mutableIntStateOf(0) }
     val recordings = remember(status.file, revision) { Recordings.list(context, status.file) }
@@ -160,6 +163,19 @@ private fun RecordScreen() {
                 record()
             }
         )
+    }
+}
+
+/**
+ * With the screen off, Android moves the app to the slow cores and transcription
+ * takes many times longer, so hold the screen on while it runs and Lekha is open.
+ */
+@Composable
+private fun KeepScreenOn(enabled: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(view, enabled) {
+        view.keepScreenOn = enabled
+        onDispose { view.keepScreenOn = false }
     }
 }
 
@@ -245,6 +261,7 @@ private fun RecordingRow(
                     )
                 )
                 LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text(stringResource(R.string.keep_open), style = MaterialTheme.typography.bodySmall)
             }
             Row {
                 when {
@@ -272,7 +289,16 @@ private fun RecordingRow(
         TranscriptDialog(
             text = transcript.readText(),
             stats = Transcripts.stats(context, file).takeIf { it.exists() }?.readText().orEmpty(),
-            onDismiss = { showTranscript = false }
+            onDismiss = { showTranscript = false },
+            onAgain = if (canTranscribe) {
+                {
+                    showTranscript = false
+                    Transcripts.delete(context, file)
+                    TranscriptionService.start(context, file)
+                }
+            } else {
+                null
+            }
         )
     }
 
@@ -294,7 +320,7 @@ private fun RecordingRow(
 }
 
 @Composable
-private fun TranscriptDialog(text: String, stats: String, onDismiss: () -> Unit) {
+private fun TranscriptDialog(text: String, stats: String, onDismiss: () -> Unit, onAgain: (() -> Unit)?) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.view_transcript)) },
@@ -306,7 +332,10 @@ private fun TranscriptDialog(text: String, stats: String, onDismiss: () -> Unit)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+        dismissButton = {
+            onAgain?.let { TextButton(onClick = it) { Text(stringResource(R.string.transcribe_again)) } }
+        }
     )
 }
 
