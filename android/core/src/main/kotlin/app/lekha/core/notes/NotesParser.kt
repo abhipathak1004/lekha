@@ -12,6 +12,21 @@ private val PLAIN_HEADING =
 private val BULLET = Regex("""^\s*(?:[-*+•]|\d+[.)])\s+(.*)$""")
 private val CHECKBOX = Regex("""^\[\s*([xX]?)\s*]\s*(.*)$""")
 private val NOTHING = setOf("", "...", "…", "none", "n/a", "<task>")
+
+/** Assistants often write a sentence where a list is empty. */
+private const val SAID = "stated|mentioned|specified|identified|noted|recorded|found|assigned|raised|discussed|captured"
+private const val LISTED = "action items?|actions|tasks?|decisions?|(?:open )?questions?"
+private val SAYS_NOTHING = Regex(
+    """^(?:(?:none|nothing)(?:\s+(?:$SAID)\b.*)?""" +
+        """|(?:no|there (?:are|were) no)\s+(?:\w+\s+){0,2}(?:$LISTED)\b.*""" +
+        """|not (?:stated|mentioned|specified|applicable)\b.*)$"""
+)
+
+private fun saysNothing(text: String): Boolean {
+    val plain = text.lowercase().trim().trim('(', ')', '*', '_').trimEnd('.', '!').trim()
+    return plain in NOTHING || SAYS_NOTHING.matches(plain)
+}
+
 private val NO_OWNER = setOf("", "unknown", "none", "n/a", "-", "<name, or me>")
 
 private enum class Section { SUMMARY, DECISIONS, ACTIONS, QUESTIONS, OTHER }
@@ -101,7 +116,7 @@ class NotesParser(myNames: Collection<String> = emptyList()) {
 
     private fun bullets(lines: List<String>): List<String> = lines
         .mapNotNull { BULLET.find(it)?.groupValues?.get(1)?.trim() }
-        .filterNot { it.lowercase().trimEnd('.') in NOTHING }
+        .filterNot(::saysNothing)
 
     /** A bullet such as `- [ ] task | owner: Me | due: 2026-12-09`. */
     private fun item(line: String, meetingDate: LocalDate): ActionItem? {
@@ -114,13 +129,16 @@ class NotesParser(myNames: Collection<String> = emptyList()) {
 
         val parts = body.replace("**", "").split('|').map(String::trim)
         val task = parts.first()
-        if (task.lowercase().trimEnd('.') in NOTHING) return null
 
         val fields = parts.drop(1).filter { ':' in it }.associate {
             it.substringBefore(':').trim().lowercase() to it.substringAfter(':').trim()
         }
         val owner = fields["owner"]?.takeUnless { it.lowercase().trimEnd('.') in NO_OWNER }
         val due = parseDue(fields["due"].orEmpty(), meetingDate)
+        // A line with a real owner or date is a task, whatever its wording.
+        if (task.lowercase().trimEnd('.') in NOTHING || (owner == null && due.date == null && saysNothing(task))) {
+            return null
+        }
         return ActionItem(
             task = task,
             owner = owner,

@@ -33,7 +33,8 @@ Items marked 📱 can only be verified on the OnePlus 11.
 
 ## Interface
 - [ ] 📱 "Recorder first" layout: record button and recent meetings, full-screen meeting page, bottom navigation, meeting names
-  - Built; launches on the phone with existing data. Not yet tried by the developer.
+  - Reviewed from screenshots on the phone. Fixed: Notes tab order and button weights, transcript spacing, to-do entry and dates.
+  - Notes and transcript tabs not yet seen after the fix.
 
 ## A3: Diary and search
 - [ ] Storage from `schema.sql`, full-text search, Markdown export

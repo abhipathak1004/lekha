@@ -10,7 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -20,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,12 +33,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.lekha.core.notes.Task
 import app.lekha.core.notes.TaskGroup
 import app.lekha.core.notes.groupTasks
+import java.time.DateTimeException
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun TasksScreen(model: TasksViewModel) {
@@ -54,20 +59,22 @@ fun TasksScreen(model: TasksViewModel) {
     ) {
         item { Text(stringResource(R.string.tab_tasks), style = MaterialTheme.typography.headlineMedium) }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = entry,
-                    onValueChange = { entry = it },
-                    label = { Text(stringResource(R.string.new_task)) },
-                    modifier = Modifier.weight(1f)
-                )
-                Button(
-                    onClick = {
-                        model.add(entry)
-                        entry = ""
-                    }
-                ) { Text(stringResource(R.string.add)) }
+            fun add() {
+                model.add(entry)
+                entry = ""
             }
+            OutlinedTextField(
+                value = entry,
+                onValueChange = { entry = it },
+                label = { Text(stringResource(R.string.new_task)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { add() }),
+                trailingIcon = {
+                    TextButton(enabled = entry.isNotBlank(), onClick = ::add) { Text(stringResource(R.string.add)) }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         item {
             FilterChip(
@@ -117,8 +124,8 @@ fun TaskRow(task: Task, showMeeting: Boolean, onDone: (Boolean) -> Unit, onDelet
             Text(task.text, textDecoration = if (task.done) TextDecoration.LineThrough else null)
             val details = listOfNotNull(
                 task.owner,
-                task.due?.let { stringResource(R.string.due_on, it.toString()) },
-                task.meetingId?.take(10)?.takeIf { showMeeting }?.let { stringResource(R.string.from_meeting, it) }
+                task.due?.let { stringResource(R.string.due_on, it.format(DAY)) },
+                task.meetingId?.takeIf { showMeeting }?.let { stringResource(R.string.from_meeting, day(it.take(10))) }
             )
             if (details.isNotEmpty()) {
                 Text(
@@ -143,6 +150,15 @@ fun TaskRow(task: Task, showMeeting: Boolean, onDone: (Boolean) -> Unit, onDelet
             }
         }
     }
+}
+
+private val DAY = DateTimeFormatter.ofPattern("d MMM")
+
+/** "2026-12-08" as "8 Dec"; anything else unchanged. */
+private fun day(iso: String): String = try {
+    LocalDate.parse(iso).format(DAY)
+} catch (_: DateTimeException) {
+    iso
 }
 
 private fun title(group: TaskGroup) = when (group) {

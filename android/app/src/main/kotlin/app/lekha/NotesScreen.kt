@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -36,8 +37,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.lekha.core.notes.NotesParser
 import app.lekha.core.notes.ParseQuality
 import java.io.File
+import java.time.LocalDate
 
 /** Get notes for one meeting, check them, and save them. */
 @Composable
@@ -52,20 +55,18 @@ fun NotesTab(model: NotesViewModel, recording: File, onSaved: () -> Unit) {
     ) {
         model.error?.let { error ->
             item {
-                Warning(
-                    listOf(stringResource(error.message), error.detail).filter(String::isNotEmpty).joinToString("\n")
-                )
+                Warning(stringResource(error.message))
+                if (error.detail.isNotEmpty()) Secondary(error.detail)
             }
         }
         if (draft == null) {
-            item { CopyAndPaste(model) }
-            item { WithGemini(model, recording) }
-            model.saved?.let { notes ->
-                item {
-                    Text(stringResource(R.string.saved_notes), style = MaterialTheme.typography.titleMedium)
-                    SelectionContainer { Text(notes) }
-                }
+            val saved = model.saved
+            if (saved != null) {
+                item { SavedNotes(saved, model.meeting?.date) }
+                item { HorizontalDivider() }
+                item { Text(stringResource(R.string.replace_notes), style = MaterialTheme.typography.titleMedium) }
             }
+            item { GetNotes(model, recording) }
         } else {
             item {
                 Text(stringResource(R.string.review_title), style = MaterialTheme.typography.titleMedium)
@@ -93,49 +94,76 @@ fun NotesTab(model: NotesViewModel, recording: File, onSaved: () -> Unit) {
     }
 }
 
+/** Saved notes as readable sections. Their tasks are on the Tasks tab. */
 @Composable
-private fun CopyAndPaste(model: NotesViewModel) {
-    val context = LocalContext.current
-    val parts = model.prompts
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.copy_paste_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.copy_paste_hint))
-            parts.forEachIndexed { index, part ->
-                OutlinedButton(onClick = { copyPrompt(context, part) }) {
-                    Text(
-                        if (parts.size == 1) {
-                            stringResource(R.string.copy_prompt)
-                        } else {
-                            stringResource(R.string.copy_part, index + 1, parts.size)
-                        }
-                    )
+private fun SavedNotes(raw: String, date: LocalDate?) {
+    val notes = remember(raw, date) { NotesParser().parse(raw, date ?: LocalDate.now()) }
+    val sections = listOf(
+        R.string.summary to notes.summary.replace("**", ""),
+        R.string.decisions to notes.decisions.joinToString("\n") { "• $it" },
+        R.string.open_questions to notes.openQuestions.joinToString("\n") { "• $it" }
+    ).filter { it.second.isNotBlank() }
+
+    SelectionContainer {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (notes.quality != ParseQuality.FORMATTED || sections.isEmpty()) {
+                Text(raw)
+            } else {
+                sections.forEach { (title, body) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+                        Text(body, style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
             }
-            Button(onClick = { model.paste(clipboardText(context)) }) { Text(stringResource(R.string.paste_reply)) }
         }
     }
 }
 
+/**
+ * The two routes. There is one filled button: Gemini when a key is saved,
+ * otherwise the first step of copy and paste.
+ */
 @Composable
-private fun WithGemini(model: NotesViewModel, recording: File) {
+private fun GetNotes(model: NotesViewModel, recording: File) {
     val context = LocalContext.current
     val settings = remember { Settings(context) }
     val ready = remember { settings.hasApiKey }
     var confirm by rememberSaveable { mutableStateOf(false) }
+    val parts = model.prompts
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.gemini_title), style = MaterialTheme.typography.titleMedium)
-            if (!ready) {
-                Text(stringResource(R.string.gemini_no_key))
-            } else if (model.busy) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (ready) {
+            if (model.busy) {
                 Text(stringResource(R.string.gemini_waiting))
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             } else {
-                Button(onClick = { confirm = true }) { Text(stringResource(R.string.generate, settings.model)) }
+                Button(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.generate))
+                }
+                Secondary(stringResource(R.string.generate_with, settings.model))
+            }
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        }
+        Text(stringResource(R.string.copy_paste_title), style = MaterialTheme.typography.titleSmall)
+        Secondary(stringResource(R.string.copy_paste_hint))
+        parts.forEachIndexed { index, part ->
+            val label = if (parts.size == 1) {
+                stringResource(R.string.copy_prompt)
+            } else {
+                stringResource(R.string.copy_part, index + 1, parts.size)
+            }
+            val full = Modifier.fillMaxWidth()
+            if (ready) {
+                OutlinedButton(onClick = { copyPrompt(context, part) }, modifier = full) { Text(label) }
+            } else {
+                Button(onClick = { copyPrompt(context, part) }, modifier = full) { Text(label) }
             }
         }
+        OutlinedButton(onClick = { model.paste(clipboardText(context)) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.paste_reply))
+        }
+        if (!ready) Secondary(stringResource(R.string.gemini_no_key))
     }
 
     if (confirm) {
@@ -151,6 +179,11 @@ private fun WithGemini(model: NotesViewModel, recording: File) {
             }
         )
     }
+}
+
+@Composable
+private fun Secondary(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

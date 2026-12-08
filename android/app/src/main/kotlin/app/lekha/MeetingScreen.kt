@@ -245,18 +245,32 @@ private fun TranscriptTab(
             else -> {
                 SelectionContainer(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(
-                            shown.ifEmpty { stringResource(R.string.empty_transcript) },
-                            style = MaterialTheme.typography.bodyLarge
-                        )
+                        if (shown.isEmpty()) Text(stringResource(R.string.empty_transcript))
+                        shown.lines().filter { it.isNotBlank() }.forEach { Passage(it) }
                         Text(stats, style = MaterialTheme.typography.labelSmall)
                     }
                 }
                 Button(onClick = onGetNotes, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    Text(stringResource(R.string.get_notes))
+                    Text(stringResource(if (meeting.hasNotes) R.string.view_notes else R.string.get_notes))
                 }
             }
         }
+    }
+}
+
+/** One stretch of the transcript, stored as `[mm:ss] text`. */
+@Composable
+private fun Passage(line: String) {
+    val time = line.substringAfter('[', "").substringBefore(']', "")
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (time.isNotEmpty()) {
+            Text(
+                time,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(line.substringAfter("] "), style = MaterialTheme.typography.bodyLarge)
     }
 }
 

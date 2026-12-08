@@ -111,6 +111,35 @@ class NotesParserTest {
     }
 
     @Test
+    fun sentencesSayingThereIsNothingAreNotItems() {
+        val notes = parse(
+            """
+            LEKHA-NOTES v1
+            ## Decisions
+            - No decisions were made.
+            ## Action Items
+            - None stated in the transcript.
+            - [ ] No action items identified | owner: unknown | due: none
+            - [ ] None | owner: unknown
+            - There were no specific tasks assigned
+            ## Open Questions
+            - (None mentioned)
+            """.trimIndent()
+        )
+        assertTrue(notes.actionItems.isEmpty(), notes.actionItems.toString())
+        assertTrue(notes.decisions.isEmpty() && notes.openQuestions.isEmpty())
+    }
+
+    @Test
+    fun realTasksThatSoundSimilarAreKept() {
+        val notes = parse(
+            "LEKHA-NOTES v1\n## Action Items\n- None of the servers restart, fix that\n" +
+                "- No tasks should be left open | owner: Me"
+        )
+        assertEquals(2, notes.actionItems.size)
+    }
+
+    @Test
     fun readsDueDates() {
         fun due(text: String) = parseDue(text, meeting)
         assertEquals(meeting, due("today").date)

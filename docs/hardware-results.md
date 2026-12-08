@@ -60,6 +60,16 @@ peak, load 2.9 s, no crash. About 35 minutes for an hour-long meeting if it does
 not slow with heat (battery was 37.7 °C afterwards). The text was the same length
 as in the first run.
 
+## Screenshot review (8 Dec 2026)
+- Home, meeting tabs, To-do and Settings render correctly in dark theme.
+- A Gemini request reached Google and came back as "high demand" for the chosen
+  model, so the key and request were accepted as far as the service.
+- A sentence saying there were no action items had been saved as a task; fixed in
+  the parser (tasks already saved are not changed).
+- To check: in one Hindi recording some pieces came out in English. Whisper may
+  be translating rather than transcribing them.
+- Light theme and large font size not checked.
+
 ## Test steps for the OnePlus 11
 ### Layout
 | Step | Expected | Result |

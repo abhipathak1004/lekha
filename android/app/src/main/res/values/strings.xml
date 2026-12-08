@@ -43,8 +43,8 @@
     <string name="clipboard_empty">The clipboard has no text.</string>
     <string name="clipboard_is_prompt">That is the text you copied for the assistant, not its reply.</string>
     <string name="gemini_title">Gemini</string>
-    <string name="gemini_no_key">Add your API key in Settings to create notes here.</string>
-    <string name="generate">Create notes with %1$s</string>
+    <string name="gemini_no_key">Add a Gemini API key in Settings to create notes in one tap.</string>
+    <string name="generate">Create notes with Gemini</string>
     <string name="gemini_waiting">Waiting for Gemini…</string>
     <string name="send_title">Send this transcript to Google?</string>
     <string name="send_body">The text of this transcript will be sent to the Gemini API (%1$s) with your key. No audio is sent.</string>
@@ -53,10 +53,9 @@
     <string name="gemini_bad_request">Google rejected the request.</string>
     <string name="gemini_unknown_model">No such model. Check the model name in Settings.</string>
     <string name="gemini_rate_limited">The limit for your key has been reached. Try later.</string>
-    <string name="gemini_server">Google\'s service had a problem. Try again.</string>
+    <string name="gemini_server">Gemini is busy or having trouble. Try again, or change the model in Settings.</string>
     <string name="gemini_network">Could not reach Google. Check the connection.</string>
     <string name="gemini_no_text">Gemini replied without any text.</string>
-    <string name="saved_notes">Saved notes</string>
     <string name="review_title">Check before saving</string>
     <string name="review_formatted">Correct anything that is wrong. Only ticked items are saved.</string>
     <string name="review_loose">The reply did not follow the expected format. Check these items carefully.</string>
@@ -77,7 +76,7 @@
     <string name="no_tasks">No tasks yet</string>
     <string name="delete_task_title">Delete this task?</string>
     <string name="due_on">due %1$s</string>
-    <string name="from_meeting">meeting of %1$s</string>
+    <string name="from_meeting">from %1$s</string>
     <string name="group_overdue">Overdue</string>
     <string name="group_today">Today</string>
     <string name="group_upcoming">Upcoming</string>
@@ -113,4 +112,10 @@
         <item quantity="one">%d task</item>
         <item quantity="other">%d tasks</item>
     </plurals>
+    <string name="generate_with">Model: %1$s</string>
+    <string name="replace_notes">Replace these notes</string>
+    <string name="view_notes">View notes</string>
+    <string name="summary">Summary</string>
+    <string name="decisions">Decisions</string>
+    <string name="open_questions">Open questions</string>
 </resources>
