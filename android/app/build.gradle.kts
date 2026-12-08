@@ -18,6 +18,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        ndk {
+            // The OnePlus 11 is 64-bit Arm; other architectures only add size.
+            abiFilters += "arm64-v8a"
+        }
     }
 
     buildFeatures {
@@ -33,6 +37,8 @@ android {
         warningsAsErrors = true
         // Version nags would break the build whenever a library is released.
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+        // One phone is supported, so there is no x86 build for ChromeOS.
+        disable += "ChromeOsAbiSupport"
     }
 }
 
@@ -44,6 +50,8 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
+    // Fetched by tools/fetch_android_libs.py; too large to keep in git.
+    implementation(files("libs/sherpa-onnx-2.0.3.aar"))
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.compose)

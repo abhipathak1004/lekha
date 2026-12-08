@@ -29,6 +29,16 @@ Same clip, Whisper large-v3-turbo INT8 on the Mac (OpenVINO, CPU):
 - Not yet tested: a mainly Hindi or Hinglish clip, or sherpa-onnx on the phone.
 
 ## Test steps for the OnePlus 11
+### Speech model (development builds)
+Download and unpack `sherpa-onnx-whisper-turbo.tar.bz2` from the sherpa-onnx
+`asr-models` release, then with the phone connected:
+
+```bash
+ADB=/opt/homebrew/share/android-commandlinetools/platform-tools/adb tools/push_model.sh path/to/sherpa-onnx-whisper-turbo
+```
+
+Tap **Transcribe** on a recording. The figures under the transcript are audio,
+load and transcription seconds, real-time factor and peak memory.
 ### Install
 1. On the phone: **Settings → About device → Version**, tap **Build number** seven
    times; then in **Developer options** turn on **USB debugging**.

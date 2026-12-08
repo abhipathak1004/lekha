@@ -4,13 +4,17 @@
 in English, Hindi and Hinglish, with a to-do list of action items.
 
 > **Direction changed on 8 Dec 2026.** Lekha is becoming an **Android app**
-> (`docs/ANDROID_PLAN.md`), which can so far only record. The Windows app below is
+> (`docs/ANDROID_PLAN.md`), which so far records and transcribes. The Windows app below is
 > paused. Do not run it on a managed work computer.
 
 ## Android app
-First build: it records meetings. Transcription, diary and to-dos are not in it
-yet. Needs JDK 21 and the Android command-line SDK; put `sdk.dir=...` in
-`android/local.properties`.
+It records meetings and transcribes them on the phone (not yet measured). Diary
+and to-dos are not in it yet. Needs JDK 21 and the Android command-line SDK; put `sdk.dir=...` in
+`android/local.properties`, then fetch the speech library once:
+
+```bash
+python3 tools/fetch_android_libs.py
+```
 
 ```bash
 cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew spotlessCheck :core:test :app:lintDebug :app:assembleDebug

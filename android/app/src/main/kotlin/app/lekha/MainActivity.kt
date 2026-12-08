@@ -24,6 +24,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -82,6 +85,8 @@ class MainActivity : ComponentActivity() {
 private fun RecordScreen() {
     val context = LocalContext.current
     val status by RecordingService.status.collectAsStateWithLifecycle()
+    val transcription by TranscriptionService.status.collectAsStateWithLifecycle()
+    val modelInstalled = remember(status.file, transcription.file) { SpeechModel.installed(context) }
     // Bumped to re-read the folder after a change.
     var revision by remember { mutableIntStateOf(0) }
     val recordings = remember(status.file, revision) { Recordings.list(context, status.file) }
@@ -128,8 +133,17 @@ private fun RecordScreen() {
             status.error?.let { item { Warning(stringResource(it)) } }
             item { Text(stringResource(R.string.recordings), style = MaterialTheme.typography.titleMedium) }
             if (recordings.isEmpty()) item { Text(stringResource(R.string.no_recordings)) }
+            if (!modelInstalled) item { Text(stringResource(R.string.model_missing)) }
+            if (transcription.failed) item { Warning(stringResource(R.string.transcription_failed)) }
             items(recordings, key = File::getName) { file ->
-                RecordingRow(file, onSave = { save(file) }, onDeleted = { revision++ })
+                RecordingRow(
+                    file = file,
+                    transcription = transcription,
+                    // Not while recording: capture comes first.
+                    canTranscribe = modelInstalled && !status.recording && !transcription.running,
+                    onSave = { save(file) },
+                    onDeleted = { revision++ }
+                )
             }
         }
     }
@@ -204,20 +218,62 @@ private fun Live(status: RecorderStatus) {
 }
 
 @Composable
-private fun RecordingRow(file: File, onSave: () -> Unit, onDeleted: () -> Unit) {
+private fun RecordingRow(
+    file: File,
+    transcription: TranscriptionStatus,
+    canTranscribe: Boolean,
+    onSave: () -> Unit,
+    onDeleted: () -> Unit
+) {
     val context = LocalContext.current
     var confirmDelete by rememberSaveable(file.name) { mutableStateOf(false) }
+    var showTranscript by rememberSaveable(file.name) { mutableStateOf(false) }
+    val busy = transcription.file == file
+    val transcript = remember(file, transcription.file) { Transcripts.text(context, file).takeIf { it.exists() } }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(file.nameWithoutExtension.replace('_', ' '), style = MaterialTheme.typography.titleSmall)
             val length = DateUtils.formatElapsedTime(Wav.durationSeconds(file))
             Text("$length · ${Formatter.formatShortFileSize(context, file.length())}")
+            if (busy) {
+                Text(
+                    stringResource(
+                        R.string.transcribing_progress,
+                        DateUtils.formatElapsedTime(transcription.secondsDone),
+                        DateUtils.formatElapsedTime(transcription.secondsTotal)
+                    )
+                )
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
             Row {
+                when {
+                    busy -> TextButton(onClick = { TranscriptionService.cancel(context) }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+
+                    transcript != null -> TextButton(onClick = { showTranscript = true }) {
+                        Text(stringResource(R.string.view_transcript))
+                    }
+
+                    else -> TextButton(enabled = canTranscribe, onClick = {
+                        TranscriptionService.start(context, file)
+                    }) {
+                        Text(stringResource(R.string.transcribe))
+                    }
+                }
                 TextButton(onClick = onSave) { Text(stringResource(R.string.save_copy)) }
                 TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete)) }
             }
         }
+    }
+
+    if (showTranscript && transcript != null) {
+        TranscriptDialog(
+            text = transcript.readText(),
+            stats = Transcripts.stats(context, file).takeIf { it.exists() }?.readText().orEmpty(),
+            onDismiss = { showTranscript = false }
+        )
     }
 
     if (confirmDelete) {
@@ -228,11 +284,30 @@ private fun RecordingRow(file: File, onSave: () -> Unit, onDeleted: () -> Unit) 
             onDismiss = { confirmDelete = false },
             onConfirm = {
                 confirmDelete = false
+                if (busy) TranscriptionService.cancel(context)
                 file.delete()
+                Transcripts.delete(context, file)
                 onDeleted()
             }
         )
     }
+}
+
+@Composable
+private fun TranscriptDialog(text: String, stats: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.view_transcript)) },
+        text = {
+            SelectionContainer(Modifier.verticalScroll(rememberScrollState())) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(text.ifEmpty { stringResource(R.string.empty_transcript) })
+                    Text(stats, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } }
+    )
 }
 
 @Composable

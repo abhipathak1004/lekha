@@ -52,9 +52,16 @@ Rules for the key and the network call:
 ## 5. Speech
 - Runtime: **sherpa-onnx** (Apache-2.0), with a prebuilt Android AAR (2.0.3).
   OpenVINO is for Intel hardware and is not used.
-- Main candidate: `sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-1120ms-int8`
-  (475 MB), the same model family the Windows work ran.
-- Comparison candidate: `sherpa-onnx-whisper-turbo` (564 MB).
+- Model: **Whisper large-v3-turbo INT8** (`sherpa-onnx-whisper-turbo`, 564 MB
+  download, about 1 GB unpacked). It read clearly better than Nemotron on the
+  first phone recording (`hardware-results.md`); Nemotron wrote English in
+  Devanagari in automatic mode.
+- Transcribed **after** recording, in pieces of up to 28 s cut at pauses, with
+  silent pieces skipped and runaway repeats collapsed.
+- Language is detected automatically. No forced-Hindi setting: it made the model
+  loop.
+- Open: mainly-Hindi and Hinglish quality, and whether Whisper drops Hindi
+  phrases inside English speech.
 - Models are **imported from a file**, never downloaded by the app.
 - Start on the phone's CPU. The release list also has Qualcomm (QNN) builds; look
   at them only if the CPU is too slow or drains the battery.

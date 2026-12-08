@@ -3,9 +3,9 @@ name: android
 on:
   push:
     branches: [main]
-    paths: ["android/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "tools/android_libs.json", "tools/fetch_android_libs.py", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["android/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "tools/android_libs.json", "tools/fetch_android_libs.py", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,6 +22,8 @@ jobs:
           java-version: "21"
       # Also checks that the committed Gradle wrapper is a genuine one.
       - uses: gradle/actions/setup-gradle@v6
+      - name: Fetch prebuilt libraries
+        run: python3 tools/fetch_android_libs.py
       - name: Format, test, lint and build
         working-directory: android
         run: ./gradlew spotlessCheck :core:test :app:lintDebug :app:assembleDebug

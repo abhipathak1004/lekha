@@ -14,7 +14,10 @@ Items marked 📱 can only be verified on the OnePlus 11.
 - [ ] 📱 Foreground recording service, audio written as it arrives
   - Short recording with clear playback on the OnePlus 11. Screen-off, long, call and kill tests pending.
 - [ ] Model import from file with SHA-256 check
-- [ ] sherpa-onnx transcription (Nemotron 3.5; compare Whisper turbo)
+  - For now `tools/push_model.sh` copies it into the debug build over USB.
+- [x] Compare Nemotron 3.5 and Whisper turbo on phone audio: Whisper turbo chosen
+- [ ] 📱 sherpa-onnx transcription with Whisper turbo
+  - Built and installed with the model; speed, memory and quality not yet measured.
 - [ ] 📱 60 minutes with the screen off: complete transcript; speed, memory, battery, heat
 - [ ] 📱 Incoming phone call and OxygenOS battery management
 

@@ -27,6 +27,9 @@ The Nemotron log-mel parameters, streaming chunk layout and the NPU
 ## Android app
 Kotlin, kotlinx.coroutines, AndroidX and Jetpack Compose (Apache-2.0); the Gradle
 wrapper (Apache-2.0). Versions are in `android/gradle/libs.versions.toml`.
+sherpa-onnx (Apache-2.0) with ONNX Runtime (MIT). The Whisper large-v3-turbo
+model (MIT, OpenAI), converted by the sherpa-onnx project, is copied to the phone
+separately and is not part of the app or this repository.
 
 ## Rust crates and UI packages
 Including Tauri, openvino-rs, wasapi, rubato, realfft, hound, serde, clap,

@@ -23,7 +23,7 @@ The earlier Windows app (`crates/`, `app/`, `spikes/`) is **paused**, not delete
 
 ## Working style
 - Work phase by phase from `docs/TASKS.md`. Tick boxes as you finish. Commit in small steps.
-- Format, lint and test before each commit: in `android/`, `./gradlew spotlessApply` then `./gradlew spotlessCheck :core:test :app:lintDebug :app:assembleDebug` (with `JAVA_HOME=/opt/homebrew/opt/openjdk@21`).
+- Format, lint and test before each commit: in `android/`, `./gradlew spotlessApply` then `./gradlew spotlessCheck :core:test :app:lintDebug :app:assembleDebug` (with `JAVA_HOME=/opt/homebrew/opt/openjdk@21`; run `python3 tools/fetch_android_libs.py` once first).
 - Prefer boring, well-tested libraries. Pin versions.
 - Verify unverified claims in the plan before building on them.
 - Ask the developer when a decision changes scope, licensing or privacy. Otherwise pick the sensible default and note it in the decision log.

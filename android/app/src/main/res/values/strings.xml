@@ -23,4 +23,13 @@
     <string name="delete_body">The audio will be removed from this phone and cannot be recovered.</string>
     <string name="error_start">Could not start recording</string>
     <string name="error_write">Recording stopped: the audio could not be read or saved. Check free space.</string>
+    <string name="channel_transcribing">Transcribing</string>
+    <string name="transcribing">Transcribing on this phone</string>
+    <string name="transcribe">Transcribe</string>
+    <string name="transcribing_progress">Transcribing %1$s of %2$s</string>
+    <string name="view_transcript">Transcript</string>
+    <string name="empty_transcript">No speech was found.</string>
+    <string name="close">Close</string>
+    <string name="model_missing">The speech model is not on this phone yet, so recordings cannot be transcribed.</string>
+    <string name="transcription_failed">Transcription failed. The recording is unchanged.</string>
 </resources>
