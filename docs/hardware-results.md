@@ -10,7 +10,15 @@ ThinkPad steps below without clearing it with IT.**
 - A first short test: laptop-speaker audio and the developer's voice were both
   clear on playback (developer's report).
 - Not yet reported: screen-off recording, long recording, incoming call, process
-  killed during recording. No transcription of phone audio yet.
+  killed during recording.
+
+First transcription of phone audio (one 54 s clip, Nemotron 3.5 INT8 on the Mac
+under OpenVINO, no reference text, so no error rate):
+- Levels were healthy: peak -1.4 dBFS, no clipping.
+- **Auto language mode wrote the English speech in Devanagari.**
+- With English forced, most of the English was readable; names and some phrases
+  were wrong, and the Hindi parts came out garbled.
+- Not yet compared: Whisper turbo, or the sherpa-onnx build on the phone.
 
 ## Test steps for the OnePlus 11
 ### Install
