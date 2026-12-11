@@ -116,3 +116,4 @@
 | 2026-12-08 | Layout "recorder first" with a bottom navigation bar | Developer chose it from three mockups |
 | 2026-12-08 | Follow design rules from nutlope/hallmark, without installing it | It targets web pages, and installing adds scripts and an every-edit hook. Rules used: one primary action, rows with dividers, destructive actions in menus, empty states that say what to do |
 | 2026-12-08 | Database version 2 adds meeting names | Keeps existing notes and tasks |
+| 2026-12-11 | **Proposed, not decided:** more providers, editable prompts, a local Qwen model and ADHD-focused assistant features, in `docs/ASSISTANT_PLAN.md` | Developer request; widens the network rule in CLAUDE.md, so it needs a yes first |
