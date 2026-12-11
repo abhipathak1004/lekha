@@ -235,4 +235,28 @@
     <string name="import_missing">These files were not in that folder: %1$s</string>
     <string name="import_corrupt">%1$s is not the file Lekha expects. Copy it again.</string>
     <string name="import_failed">Could not copy the model. Check free space and try again.</string>
+    <string name="tab_diary">Diary</string>
+    <string name="search_everything">Search everything</string>
+    <string name="ask_meetings">Ask your meetings</string>
+    <string name="weekly_review">This week</string>
+    <string name="nothing_found">Nothing found.</string>
+    <string name="hit_transcript">Meeting of %1$s, at %2$s</string>
+    <string name="hit_notes">Notes, %1$s</string>
+    <string name="hit_journal">Journal, %1$s</string>
+    <string name="hit_task">Task</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="no_meetings_day">No meetings this day.</string>
+    <string name="finished_that_day">Finished</string>
+    <string name="journal">Journal</string>
+    <string name="journal_hint">Anything you want to remember about today. Saved as you type.</string>
+    <string name="copy_summary">Copy summary</string>
+    <string name="your_question">Your question</string>
+    <string name="ask">Ask</string>
+    <string name="ask_hint">Looks through your meetings here on the phone, then sends only the matching excerpts to your chosen service.</string>
+    <string name="ask_failed">Could not get an answer. Check the key and the connection in Settings.</string>
+    <plurals name="ask_send_body">
+        <item quantity="one">%1$d excerpt from your meetings will be sent to %2$s (model %3$s) with your question. No audio is sent.</item>
+        <item quantity="other">%1$d excerpts from your meetings will be sent to %2$s (model %3$s) with your question. No audio is sent.</item>
+    </plurals>
 </resources>

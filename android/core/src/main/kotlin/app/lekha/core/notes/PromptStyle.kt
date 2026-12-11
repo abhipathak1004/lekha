@@ -156,6 +156,29 @@ object PromptPresets {
             """
         ),
         style(
+            "braindump",
+            "Brain dump",
+            true,
+            """
+            This is not a meeting. It is me talking through what is on my mind, out loud, in no
+            particular order. It may be in Hindi, English or Hinglish. Write in English.
+            Meeting: "{title}" on {date}, {minutes} minutes.
+
+            Turn it into a short list of things to do, and keep anything that is only a thought.
+
+            Reply EXACTLY in this format:
+            LEKHA-NOTES v1
+            ## Summary
+            (3 lines max, in my own words)
+            ## Action Items
+            $TASK_LINE
+            ## Things on my mind
+            - ...
+            Every action item is mine unless I clearly name someone else. Keep each task small and
+            concrete. If a date is not stated, write "none". Do not invent facts.
+            """
+        ),
+        style(
             "plain",
             "Plain-language recap",
             false,

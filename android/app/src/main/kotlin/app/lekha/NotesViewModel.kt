@@ -161,6 +161,7 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
             // Nothing to check: there are no tasks to add.
             viewModelScope.launch {
                 withContext(Dispatchers.IO) { database.save(current.id, notes.raw, source, emptyList()) }
+                SearchIndex.markStale()
                 saved = notes.raw
                 draft = null
                 error = null
@@ -195,6 +196,7 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             withContext(Dispatchers.IO) { database.save(current.id, review.raw, review.source, items) }
+            SearchIndex.markStale()
             saved = review.raw
             draft = null
             error = null

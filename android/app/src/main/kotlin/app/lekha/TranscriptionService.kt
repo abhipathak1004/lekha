@@ -105,6 +105,7 @@ class TranscriptionService : Service() {
             val partial = File(target.path + ".part")
             partial.writeText(lines.joinToString("\n"))
             check(partial.renameTo(target)) { "could not save the transcript" }
+            SearchIndex.markStale()
         }
     }
 

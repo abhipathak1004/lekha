@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
 private enum class Page(val title: Int, val icon: Int) {
     RECORD(R.string.tab_record, R.drawable.ic_mic),
     TODAY(R.string.tab_today, R.drawable.ic_today),
+    DIARY(R.string.tab_diary, R.drawable.ic_book),
     TASKS(R.string.tab_tasks, R.drawable.ic_check_box),
     SETTINGS(R.string.tab_settings, R.drawable.ic_settings)
 }
@@ -192,6 +193,16 @@ private fun LekhaApp(launch: Launch, onHandled: () -> Unit) {
                 )
 
                 page == Page.TODAY -> TodayScreen(tasks, snackbar)
+
+                page == Page.DIARY -> DiaryScreen(
+                    library = library,
+                    tasks = tasks,
+                    onOpen = { file, tab ->
+                        openTab = tab
+                        openPath = file.path
+                    },
+                    onToday = { page = Page.TODAY }
+                )
 
                 page == Page.TASKS -> TasksScreen(tasks)
 

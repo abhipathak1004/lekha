@@ -5,7 +5,7 @@ import java.io.File
 
 /** Where transcripts live. Their text is never logged. */
 object Transcripts {
-    private fun folder(context: Context) = File(context.filesDir, "transcripts").apply { mkdirs() }
+    fun folder(context: Context) = File(context.filesDir, "transcripts").apply { mkdirs() }
 
     fun text(context: Context, recording: File) = File(folder(context), "${recording.nameWithoutExtension}.txt")
 

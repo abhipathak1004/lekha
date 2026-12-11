@@ -75,6 +75,7 @@ class TasksViewModel(application: Application) : AndroidViewModel(application) {
             tasks = withContext(Dispatchers.IO) {
                 block()
                 Reminders.reschedule(getApplication())
+                SearchIndex.markStale()
                 Widgets.update(getApplication())
                 database.tasks()
             }

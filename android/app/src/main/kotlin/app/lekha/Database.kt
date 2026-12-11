@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.core.database.sqlite.transaction
+import app.lekha.core.diary.Passage
 import app.lekha.core.notes.ActionItem
 import app.lekha.core.notes.Change
 import app.lekha.core.notes.PromptPresets
@@ -20,7 +21,7 @@ import java.time.LocalDateTime
  * Notes and to-dos. A meeting is identified by its recording's name; deleting the
  * recording keeps its notes and tasks.
  */
-class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 4) {
+class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 5) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE notes (
@@ -48,6 +49,7 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
         createTitles(db)
         createStyles(db)
         createBookmarks(db)
+        createDiary(db)
     }
 
     // Version 2 added meeting names. Existing notes and tasks are kept.
@@ -60,6 +62,66 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
             db.execSQL("ALTER TABLE tasks ADD COLUMN dropped_at TEXT")
             createBookmarks(db)
         }
+        if (oldVersion < 5) createDiary(db)
+    }
+
+    private fun createDiary(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE journal (day TEXT PRIMARY KEY, text TEXT NOT NULL)")
+        // FTS4 is on every Android version, and its tokenizer keeps Devanagari words whole.
+        db.execSQL("CREATE VIRTUAL TABLE search USING fts4(kind, ref, body, tokenize=unicode61)")
+    }
+
+    fun journal(day: LocalDate): String = query("SELECT text FROM journal WHERE day = ?", arrayOf(day.toString())) {
+        it.getString(0)
+    }.firstOrNull().orEmpty()
+
+    fun journalDays(): Set<LocalDate> = query("SELECT day FROM journal", emptyArray()) {
+        LocalDate.parse(it.getString(0))
+    }.toSet()
+
+    /** An empty journal removes the entry. */
+    fun saveJournal(day: LocalDate, text: String) {
+        if (text.isBlank()) {
+            writableDatabase.delete("journal", "day = ?", arrayOf(day.toString()))
+            return
+        }
+        val row = ContentValues().apply {
+            put("day", day.toString())
+            put("text", text)
+        }
+        writableDatabase.insertWithOnConflict("journal", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    /** Replace the whole search index with [entries]: kind, reference and text. */
+    fun replaceSearchIndex(entries: List<Passage>) {
+        writableDatabase.transaction {
+            execSQL("DELETE FROM search")
+            val insert = compileStatement("INSERT INTO search(kind, ref, body) VALUES (?, ?, ?)")
+            for (entry in entries) {
+                insert.bindString(1, entry.kind)
+                insert.bindString(2, entry.ref)
+                insert.bindString(3, entry.text)
+                insert.executeInsert()
+            }
+        }
+    }
+
+    /** Matches with the matching words marked, for showing in a list. */
+    fun search(match: String, limit: Int): List<Passage> = query(
+        "SELECT kind, ref, snippet(search, '[', ']', '…', 2, 14) FROM search WHERE search MATCH ? LIMIT ?",
+        arrayOf(match, limit.toString())
+    ) { Passage(it.getString(0), it.getString(1), it.getString(2)) }
+
+    /** Whole matching passages, to answer a question from. */
+    fun passages(match: String, limit: Int): List<Passage> = query(
+        "SELECT kind, ref, body FROM search WHERE search MATCH ? LIMIT ?",
+        arrayOf(match, limit.toString())
+    ) { Passage(it.getString(0), it.getString(1), it.getString(2)) }
+
+    /** Close the database so its file can be replaced by a restored backup. */
+    fun closeForRestore() {
+        close()
+        synchronized(Database) { instance = null }
     }
 
     private fun createBookmarks(db: SQLiteDatabase) {
@@ -144,6 +206,9 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
         query("SELECT meeting_id FROM notes", emptyArray()) { it.getString(0) }.toSet()
 
     fun tasks(): List<Task> = query("SELECT * FROM tasks ORDER BY id", emptyArray(), ::task)
+
+    fun allNotes(): List<Pair<String, String>> =
+        query("SELECT meeting_id, markdown FROM notes", emptyArray()) { it.getString(0) to it.getString(1) }
 
     fun notes(meetingId: String): String? =
         query("SELECT markdown FROM notes WHERE meeting_id = ?", arrayOf(meetingId)) { it.getString(0) }
