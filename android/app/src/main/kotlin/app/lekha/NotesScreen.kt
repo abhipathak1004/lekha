@@ -102,6 +102,19 @@ fun NotesTab(model: NotesViewModel, recording: File, onSaved: () -> Unit) {
 @Composable
 private fun SavedNotes(raw: String, date: LocalDate?) {
     val notes = remember(raw, date) { NotesParser().parse(raw, date ?: LocalDate.now()) }
+    val speaker = rememberSpeaker()
+    val spoken = remember(notes) {
+        if (notes.sections.isEmpty()) {
+            raw
+        } else {
+            notes.sections.joinToString("\n\n") {
+                "${it.title}. ${it.body.replace("•", "")}"
+            }
+        }
+    }
+    OutlinedButton(onClick = { if (speaker.speaking) speaker.stop() else speaker.speak(spoken) }) {
+        Text(stringResource(if (speaker.speaking) R.string.stop_reading else R.string.read_aloud))
+    }
 
     SelectionContainer {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

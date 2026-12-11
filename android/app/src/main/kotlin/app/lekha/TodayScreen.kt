@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -26,6 +27,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,6 +54,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import app.lekha.core.ai.AiResult
+import app.lekha.core.diary.parseSteps
 import app.lekha.core.notes.Task
 import app.lekha.core.today.buildToday
 import app.lekha.core.today.nudgeMessage
@@ -76,6 +81,7 @@ fun TodayScreen(model: TasksViewModel, snackbar: SnackbarHostState) {
     val plan = buildToday(model.tasks, today)
     var entry by rememberSaveable { mutableStateOf("") }
     var showAllDecisions by rememberSaveable { mutableStateOf(false) }
+    var breaking by remember { mutableStateOf<Task?>(null) }
 
     fun say(message: String, action: String? = null, onAction: () -> Unit = {}) {
         scope.launch {
@@ -90,9 +96,22 @@ fun TodayScreen(model: TasksViewModel, snackbar: SnackbarHostState) {
     val focusStarted = stringResource(R.string.focus_started)
     val hourSet = stringResource(R.string.reminder_set_hour)
     val nudgeCopied = stringResource(R.string.nudge_copied)
+    val addedSteps = stringResource(R.string.steps_added)
 
     fun pick(task: Task) {
         if (!model.pick(task)) say(enough)
+    }
+
+    breaking?.let { task ->
+        BreakDownDialog(
+            task = task,
+            onClose = { breaking = null },
+            onAdd = { steps ->
+                steps.forEach(model::add)
+                breaking = null
+                say(addedSteps)
+            }
+        )
     }
 
     LazyColumn(
@@ -145,6 +164,7 @@ fun TodayScreen(model: TasksViewModel, snackbar: SnackbarHostState) {
                     model.remindIn(task, 60)
                     say(hourSet)
                 },
+                onBreakDown = { breaking = task },
                 onNotToday = { model.unpick(task) },
                 onTomorrow = { model.tomorrow(task) },
                 onDrop = {
@@ -208,6 +228,77 @@ fun TodayScreen(model: TasksViewModel, snackbar: SnackbarHostState) {
     }
 }
 
+/** Small first steps for one task. Only the task's own words are sent, after you say yes. */
+@Composable
+private fun BreakDownDialog(task: Task, onAdd: (List<String>) -> Unit, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val settings = remember { Settings(context) }
+    val provider = remember { settings.defaultProvider() }
+    val scope = rememberCoroutineScope()
+    var steps by remember { mutableStateOf<List<String>?>(null) }
+    val chosen = remember { mutableStateListOf<String>() }
+    var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.break_down)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(task.text, style = MaterialTheme.typography.bodyLarge)
+                val list = steps
+                when {
+                    provider == null -> Text(stringResource(R.string.ai_no_key))
+
+                    busy -> LinearProgressIndicator(Modifier.fillMaxWidth())
+
+                    list != null -> list.forEach { step ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = step in chosen,
+                                onCheckedChange = { if (it) chosen.add(step) else chosen.remove(step) }
+                            )
+                            Text(step, modifier = Modifier.weight(1f))
+                        }
+                    }
+
+                    else -> Text(stringResource(R.string.break_down_hint, settings.host(provider)))
+                }
+                if (failed) Warning(stringResource(R.string.ask_failed))
+            }
+        },
+        confirmButton = {
+            val list = steps
+            if (provider != null && list == null) {
+                Button(
+                    enabled = !busy,
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            failed = false
+                            when (val result = Assistant.steps(settings, provider, task.text)) {
+                                is AiResult.Success -> parseSteps(result.text).also {
+                                    steps = it
+                                    chosen.addAll(it)
+                                    failed = it.isEmpty()
+                                }
+
+                                is AiResult.Failure -> failed = true
+                            }
+                            busy = false
+                        }
+                    }
+                ) { Text(stringResource(R.string.send)) }
+            } else if (list != null) {
+                Button(enabled = chosen.isNotEmpty(), onClick = { onAdd(list.filter { it in chosen }) }) {
+                    Text(stringResource(R.string.add_steps))
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } }
+    )
+}
+
 @Composable
 private fun Heading(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
@@ -226,6 +317,7 @@ private fun PickRow(
     onHour: () -> Unit,
     onNotToday: () -> Unit,
     onTomorrow: () -> Unit,
+    onBreakDown: () -> Unit,
     onDrop: () -> Unit
 ) {
     var menu by remember { mutableStateOf(false) }
@@ -254,6 +346,7 @@ private fun PickRow(
                         action()
                     }
                 )
+                item(R.string.break_down, onBreakDown)
                 item(R.string.focus_25, onFocus)
                 item(R.string.remind_hour, onHour)
                 item(R.string.not_today, onNotToday)

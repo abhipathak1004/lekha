@@ -37,6 +37,16 @@ class Settings(context: Context) {
 
     fun myNameList(): List<String> = myNames.split(',').map(String::trim).filter(String::isNotEmpty)
 
+    /** Words the speech model gets wrong, one `heard=correct` per line. */
+    var wordFixes: String
+        get() = preferences.getString("fixes", "").orEmpty()
+        set(value) = preferences.edit { putString("fixes", value) }
+
+    /** Show Hindi transcripts in Roman letters. */
+    var roman: Boolean
+        get() = preferences.getBoolean("roman", false)
+        set(value) = preferences.edit { putBoolean("roman", value) }
+
     /** Which note style is chosen, by id. */
     var styleId: String?
         get() = preferences.getString("style", null)

@@ -83,7 +83,13 @@ fun SettingsScreen() {
         )
 
         HorizontalDivider()
+        WordFixes(settings)
+
+        HorizontalDivider()
         SpeechModelSection()
+
+        HorizontalDivider()
+        BackupSection()
 
         HorizontalDivider()
         QuickStart()
@@ -470,5 +476,68 @@ private fun SpeechModelSection() {
 
             null -> Unit
         }
+    }
+}
+
+@Composable
+private fun WordFixes(settings: Settings) {
+    var fixes by rememberSaveable { mutableStateOf(settings.wordFixes) }
+    OutlinedTextField(
+        value = fixes,
+        onValueChange = {
+            fixes = it
+            settings.wordFixes = it
+        },
+        label = { Text(stringResource(R.string.word_fixes)) },
+        supportingText = { Text(stringResource(R.string.word_fixes_hint)) },
+        minLines = 3,
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+private fun BackupSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var message by remember { mutableStateOf<Int?>(null) }
+    var pendingRestore by remember { mutableStateOf<android.net.Uri?>(null) }
+
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { target ->
+        if (target == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            message =
+                if (BackupFiles.save(context, target)) R.string.backup_saved else R.string.backup_failed
+        }
+    }
+    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { source ->
+        pendingRestore = source
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.backup_hint), style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = { save.launch("lekha-backup.zip") }) { Text(stringResource(R.string.backup_save)) }
+            OutlinedButton(onClick = { restore.launch(arrayOf("application/zip")) }) {
+                Text(stringResource(R.string.backup_restore))
+            }
+        }
+        message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
+    }
+
+    pendingRestore?.let { source ->
+        Confirm(
+            title = stringResource(R.string.backup_restore_title),
+            body = stringResource(R.string.backup_restore_body),
+            confirm = stringResource(R.string.backup_restore),
+            onDismiss = { pendingRestore = null },
+            onConfirm = {
+                pendingRestore = null
+                scope.launch {
+                    message =
+                        if (BackupFiles.restore(context, source)) R.string.backup_restored else R.string.backup_failed
+                }
+            }
+        )
     }
 }

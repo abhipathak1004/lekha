@@ -259,4 +259,23 @@
         <item quantity="one">%1$d excerpt from your meetings will be sent to %2$s (model %3$s) with your question. No audio is sent.</item>
         <item quantity="other">%1$d excerpts from your meetings will be sent to %2$s (model %3$s) with your question. No audio is sent.</item>
     </plurals>
+    <string name="roman_letters">Roman letters</string>
+    <string name="read_aloud">Read aloud</string>
+    <string name="stop_reading">Stop reading</string>
+    <string name="break_down">Break it down</string>
+    <string name="break_down_hint">Ask your chosen service (%1$s) for a few tiny first steps. Only the words of this task are sent.</string>
+    <string name="add_steps">Add as tasks</string>
+    <string name="steps_added">Added to your tasks.</string>
+    <string name="still_open_from">Still open from %1$s</string>
+    <string name="word_fixes">Word fixes</string>
+    <string name="word_fixes_hint">One per line, like: canview=Canvue. Applied when you read a transcript and when notes are written.</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_hint">A backup holds your notes, tasks, journal and transcripts. It leaves out recordings and your keys. It is a plain file: keep it somewhere safe.</string>
+    <string name="backup_save">Save a backup</string>
+    <string name="backup_restore">Restore a backup</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="backup_restored">Restored. Close Lekha and open it again.</string>
+    <string name="backup_failed">That did not work. The backup may be damaged.</string>
+    <string name="backup_restore_title">Replace what is on this phone?</string>
+    <string name="backup_restore_body">Your notes, tasks, journal and transcripts will be replaced by the ones in the backup. Recordings are not touched.</string>
 </resources>

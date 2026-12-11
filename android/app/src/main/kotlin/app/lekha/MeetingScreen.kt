@@ -48,6 +48,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.lekha.core.diary.applyFixes
+import app.lekha.core.diary.parseFixes
+import app.lekha.core.lang.romanize
 import app.lekha.core.notes.formatClock
 import app.lekha.core.notes.isMarked
 import app.lekha.core.notes.parseClock
@@ -212,6 +215,8 @@ private fun TranscriptTab(
     onGetNotes: () -> Unit
 ) {
     val context = LocalContext.current
+    val settings = remember { Settings(context) }
+    var roman by remember { mutableStateOf(settings.roman) }
     var text by remember(meeting.file) { mutableStateOf<String?>(null) }
     var stats by remember(meeting.file) { mutableStateOf("") }
     var marks by remember(meeting.file) { mutableStateOf(emptyList<Long>()) }
@@ -258,7 +263,28 @@ private fun TranscriptTab(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
-                        val passages = shown.lines().filter { it.isNotBlank() }
+                        val hasHindi = shown.any { it in '\u0900'..'\u097F' }
+                        if (hasHindi) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                androidx.compose.material3.Switch(
+                                    checked = roman,
+                                    onCheckedChange = {
+                                        roman = it
+                                        settings.roman = it
+                                    }
+                                )
+                                Text(
+                                    stringResource(R.string.roman_letters),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                        val fixed = applyFixes(shown, parseFixes(settings.wordFixes))
+                        val readable = if (roman && hasHindi) romanize(fixed) else fixed
+                        val passages = readable.lines().filter { it.isNotBlank() }
                         val starts = passages.map { line ->
                             parseClock(line.substringAfter('[', "").substringBefore(']', ""))
                         }

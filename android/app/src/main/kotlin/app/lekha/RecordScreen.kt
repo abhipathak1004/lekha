@@ -123,6 +123,22 @@ fun RecordScreen(
         if (meetings.isEmpty()) {
             item { EmptyState(stringResource(R.string.empty_meetings), stringResource(R.string.empty_meetings_hint)) }
         } else {
+            meetings.firstOrNull()?.takeIf { it.openTasks > 0 }?.let { last ->
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            onOpen(last.file, MeetingTab.TASKS)
+                        }.padding(top = 8.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.still_open_from, last.title),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colorsPrimary()
+                        )
+                        Text(pluralStringResource(R.plurals.open_tasks, last.openTasks, last.openTasks))
+                    }
+                }
+            }
             item {
                 Text(
                     stringResource(R.string.recent),
@@ -314,3 +330,6 @@ private fun Context.preferences() = getSharedPreferences(PREFERENCES, Context.MO
 
 private fun hasPermissions(context: Context) =
     PERMISSIONS.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+@Composable
+private fun colorsPrimary() = MaterialTheme.colorScheme.primary

@@ -9,6 +9,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.lekha.core.ai.AiFailure
 import app.lekha.core.ai.AiResult
+import app.lekha.core.diary.applyFixes
+import app.lekha.core.diary.parseFixes
 import app.lekha.core.notes.ActionItem
 import app.lekha.core.notes.NotesParser
 import app.lekha.core.notes.ParseQuality
@@ -92,7 +94,7 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
             }
             marks = withContext(Dispatchers.IO) { database.bookmarks(next.id) }
             if (meeting?.id != next.id) return@launch
-            transcript = loaded.first
+            transcript = applyFixes(loaded.first, parseFixes(settings.wordFixes))
             saved = loaded.second
             styles = loaded.third
             style =
