@@ -5,6 +5,12 @@ This describes the Android app, which is still being built.
 - **Audio stays on your phone** and is never uploaded. For now recordings are
   kept until you delete them.
 - **Transcription runs on the phone.**
+- **Notes can also be written on the phone** with a model you copy there yourself
+  (Qwen3 4B). Nothing is sent anywhere, so there is no confirmation step.
+- **Read aloud** uses the phone's own voice. **Backups** you save are zip files of
+  the database and transcripts only; they never contain keys or recordings.
+- **Ask my meetings** and **Break it down** send only the text they need (the best-matching
+  excerpts, or one task) to your chosen service, after a confirmation that names the host.
 - **Optional network use:** if you enter your own key for Gemini, Claude or an
   OpenAI-compatible service, the transcript text of a meeting is sent to that
   service when you ask for notes and confirm. Each time, Lekha names the host that

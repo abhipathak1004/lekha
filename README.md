@@ -9,9 +9,12 @@ in English, Hindi and Hinglish, with a to-do list of action items.
 
 ## Android app
 It records meetings, transcribes them on the phone (about 0.6 times the length
-of the audio, with the screen on), and turns notes into a to-do list. The diary
-is not built yet. Needs JDK 21 and the Android command-line SDK; put `sdk.dir=...` in
-`android/local.properties`, then fetch the speech library once:
+of the audio, with the screen on), and turns notes into a to-do list and a diary, with
+Today, reminders, a widget and search. Notes come from Gemini, Claude or an
+OpenAI-compatible service with your own key, from copy and paste, or from a model on the
+phone. Needs JDK 21, the Android command-line SDK with NDK 28.2 and CMake 3.22.1; put
+`sdk.dir=...` in `android/local.properties`, then fetch the speech library and the
+llama.cpp source once:
 
 ```bash
 python3 tools/fetch_android_libs.py

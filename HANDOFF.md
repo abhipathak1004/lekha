@@ -127,3 +127,11 @@
 | 2026-12-11 | Marks are stored as seconds into the audio file; the assistant is told about them in the prompt | Cheap, and works with every provider |
 | 2026-12-11 | Morning plan stays silent when there is nothing to plan | Avoid noise |
 | 2026-12-11 | Not built yet: widget and quick-settings tile (recording needs a visible screen), AI first-step suggestions | Shortcuts cover quick start for now |
+| 2026-12-11 | minSdk raised to 34 | The quick-settings tile needs a PendingIntent API added in Android 14; the target phone runs Android 16 |
+| 2026-12-11 | Widget is plain RemoteViews, not Glance | One small layout; no extra library |
+| 2026-12-11 | Search uses SQLite FTS4 (unicode61), rebuilt from the data when stale | Works for Hindi words; the index is never the only copy |
+| 2026-12-11 | Roman letters are rule-based (dictionary + syllables), shown only on request; the stored transcript stays Devanagari | No model; reversible |
+| 2026-12-11 | Backup holds only the database and transcripts, validated on restore | Keys and audio never leave the phone |
+| 2026-12-11 | Notes on the phone: llama.cpp v1.1.1 (pinned commit, fetched at build time) with Qwen3-4B Q4_K_M, thinking switched off, 6k context, 4 threads | Apache-2.0 model that fits in memory beside nothing else; the file is imported and SHA-256 checked, never downloaded by the app |
+| 2026-12-11 | Long meetings are summarised in parts of at most 3,600 tokens and the notes written from the condensed parts | The small model cannot read an hour in one go |
+| 2026-12-11 | The on-phone writer is a separate path, not a `Provider` | It has no key, host or confirmation; "Ask my meetings" and "Break it down" still need a cloud service |

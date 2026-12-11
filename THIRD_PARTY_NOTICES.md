@@ -31,6 +31,10 @@ The interface icons (record, check, tune, today, more, back, stop) are Material 
 sherpa-onnx (Apache-2.0) with ONNX Runtime (MIT). The Whisper large-v3-turbo
 model (MIT, OpenAI), converted by the sherpa-onnx project, is copied to the phone
 separately and is not part of the app or this repository.
+llama.cpp (MIT, ggml authors) is compiled into the app from source fetched at build
+time (`tools/android_libs.json`). The Qwen3 4B model (Apache-2.0, Alibaba Cloud),
+quantised to GGUF, is copied to the phone separately like the speech model.
+The additional interface icons (book, arrow, share, and similar) are Material icons by Google (Apache-2.0).
 
 ## Rust crates and UI packages
 Including Tauri, openvino-rs, wasapi, rubato, realfft, hound, serde, clap,

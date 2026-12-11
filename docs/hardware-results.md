@@ -28,6 +28,13 @@ Same clip, Whisper large-v3-turbo INT8 on the Mac (OpenVINO, CPU):
   speed or memory on the phone.
 - Not yet tested: a mainly Hindi or Hinglish clip, or sherpa-onnx on the phone.
 
+## Qwen3 4B on the development Mac (11 Dec 2026)
+The same C++ engine the phone uses (`tools/llm/`), CPU only, 8 threads, Qwen3-4B-Q4_K_M.
+A 380-token Hinglish test transcript gave notes in the exact `LEKHA-NOTES v1` format in
+4 seconds, with correct owners and dates, but it missed one task ("share the test plan")
+and the budget item. Per-part summaries were accurate but terse. Expect a 4B model to be
+less thorough than Gemini or Claude. The phone is slower than this Mac; not measured yet.
+
 ## Whisper turbo on the OnePlus 11 (8 Dec 2026)
 sherpa-onnx 2.0.3, INT8, CPU, 4 threads, debug build, one run:
 
@@ -96,6 +103,52 @@ Notes are now reached from a meeting's **Notes** tab.
 | Get notes after marking | The reply pays extra attention near the marks | |
 | Long-press the app icon | Record and Add a task shortcuts | |
 | Share text from another app to Lekha | A dialog offers it as a task; nothing is added until you confirm | |
+
+### Widget and tile
+| Step | Expected | Result |
+|---|---|---|
+| Long-press the home screen, Widgets, Lekha | Widget with a record button, next task and Today link; follows light/dark | |
+| Tap record on the widget | Opens Lekha ready to record; recording needs the screen, so it never starts blind | |
+| Quick settings, edit, add the Lekha tile; tap it | Same as above | |
+| Settings: Add widget / Add tile buttons | The system asks to confirm; both appear | |
+| Add or tick a task | Widget updates within a few seconds | |
+
+### Speech-model import
+| Step | Expected | Result |
+|---|---|---|
+| Settings, Speech model, choose a folder with the three Whisper files (or its parent) | Progress, then "installed" | |
+| Choose a folder with a file missing, or an altered file | A clear message naming the file; nothing half-installed | |
+| Record and transcribe after importing | Works without the USB copy script | |
+
+### Diary, search and ask
+| Step | Expected | Result |
+|---|---|---|
+| Diary tab | Month grid with dots on days that have meetings or entries; today marked | |
+| Tap a day, write a journal line, leave and come back | Saved | |
+| Search a word from a transcript and from a task | Both found, with the matching line; works for Hindi words | |
+| Weekly review | Lists done, still open and carried-over tasks | |
+| Ask my meetings (needs a key) | Confirmation names the host and says how many excerpts; answer cites meetings | |
+| Meeting menu: Read aloud on saved notes | The phone speaks; Stop works | |
+| Today pick menu: Break it down | Confirmation, then up to five steps; chosen steps become tasks | |
+| After a meeting with open tasks, open Record | "Still open from <meeting>" card | |
+
+### Hinglish and backup
+| Step | Expected | Result |
+|---|---|---|
+| Transcript tab with Hindi text: Roman letters switch | Readable Roman spelling; switch off restores Devanagari | |
+| Settings, Word fixes: `old = new` lines | Applied in transcript and in prompts | |
+| Settings, Backup: save, then restore on the same phone | Meetings, notes, tasks, journal return; a confirmation comes first | |
+| Open the saved zip on a computer | Only the database and transcripts; no keys, no audio | |
+
+### Notes on the phone
+| Step | Expected | Result |
+|---|---|---|
+| Settings, On-phone writer: choose Qwen3-4B-Q4_K_M.gguf | Progress, then "installed"; a different file is refused | |
+| Meeting, Notes: "Write notes on this phone" (5-minute meeting) | Loading, then progress; screen stays on; no confirmation because nothing leaves the phone | |
+| Same for a 30-60 minute meeting | Several parts, then notes in the usual format, ready to review | |
+| Note the time and whether the phone gets hot or Lekha is killed | Record below | |
+| Cancel in the middle | Stops quickly; no error shown | |
+| Notes quality: owners, dates, decisions | Compare with Gemini on the same meeting | |
 
 ### Styles and providers
 | Step | Expected | Result |

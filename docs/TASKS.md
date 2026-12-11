@@ -36,7 +36,6 @@ Items marked 📱 can only be verified on the OnePlus 11.
 - [ ] 📱 Claude API and OpenAI-compatible providers, a main service, a confirmation naming the host
 - [ ] 📱 "Send to an app…" (Android share sheet) for the Gemini and Claude apps
   - Built; the three providers and the share sheet have not been tried with real keys or apps.
-- [ ] Then B3 (diary, ask my meetings); B4 local model spike. See `ASSISTANT_PLAN.md`.
 
 ## B2: Today and reminders
 - [ ] 📱 Today tab: up to three picks, "needs a decision" list (do today, tomorrow, let go with undo), waiting-on-others with a copyable nudge
@@ -45,7 +44,22 @@ Items marked 📱 can only be verified on the OnePlus 11.
 - [ ] 📱 Mark this moment while recording (button and notification action); marks shown in the transcript and passed to the assistant
 - [ ] 📱 Launcher shortcuts (Record, Add a task) and sharing text from any app to make a task
   - All built and passing tests for the logic; nothing here has run on the phone yet.
-- [ ] Not built: home-screen widget and quick-settings tile for recording; AI-suggested first step for a task
+- [ ] 📱 Home-screen widget (record, next task, Today) and a quick-settings Record tile
+- [ ] 📱 "Break it down": AI first steps for a task (needs a key; asks first)
+  - Built; the widget, tile and break-down have not run on the phone.
+
+## B3: Diary, search and the assistant
+- [ ] 📱 Diary tab: month calendar, day page, journal entry, search across meetings, notes and tasks
+- [ ] 📱 Weekly review (done, still open, carried over)
+- [ ] 📱 Ask my meetings: sends only the best-matching excerpts, after a confirmation naming the host
+- [ ] 📱 Read notes aloud (phone's own voice); last-meeting "Still open from…" card; brain-dump style
+- [ ] 📱 Speech-model import from a folder, checked against SHA-256
+- [ ] 📱 Backup and restore (database and transcripts only; never keys or audio)
+
+## B4: Notes on the phone
+- [ ] Mac: llama.cpp + Qwen3 4B Q4_K_M reads a sample transcript and keeps the notes format (done; see `hardware-results.md`)
+- [ ] 📱 On-phone writer: import the GGUF (checked against SHA-256), write notes in parts, progress, cancel
+  - Built and compiled for arm64; speed, memory and quality on the OnePlus 11 are unmeasured.
 
 ## Interface
 - [ ] 📱 "Recorder first" layout: record button and recent meetings, full-screen meeting page, bottom navigation, meeting names
@@ -57,5 +71,5 @@ Items marked 📱 can only be verified on the OnePlus 11.
 - [ ] Calendar, day page, meeting page, journal
 
 ## A4: Hinglish and polish
-- [ ] Devanagari to Roman, dictionary, custom vocabulary
-- [ ] Backups, consent reminder, third-party notices
+- [ ] 📱 Devanagari to Roman letters, word fixes (built; unproven on real transcripts)
+- [ ] Consent reminder, third-party notices
