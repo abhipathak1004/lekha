@@ -190,6 +190,7 @@ object Reminders {
         }
         context.getSystemService(NotificationManager::class.java).cancel(TASK_ID_BASE + taskId.toInt())
         reschedule(context)
+        Widgets.update(context)
     }
 
     internal fun today(): LocalDate = LocalDate.now()

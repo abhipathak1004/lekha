@@ -127,6 +127,8 @@ private fun LekhaApp(launch: Launch, onHandled: () -> Unit) {
     val recording by RecordingService.status.collectAsStateWithLifecycle()
     val transcription by TranscriptionService.status.collectAsStateWithLifecycle()
     KeepScreenOn(transcription.running)
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { Widgets.update(context) }
 
     // Recordings and transcripts appear and change as the services finish.
     LaunchedEffect(recording.file, transcription.file, openPath, page) { library.reload(recording.file) }

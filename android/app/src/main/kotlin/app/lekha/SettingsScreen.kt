@@ -78,6 +78,9 @@ fun SettingsScreen() {
         )
 
         HorizontalDivider()
+        QuickStart()
+
+        HorizontalDivider()
         ReminderSettings(settings)
 
         HorizontalDivider()
@@ -375,5 +378,28 @@ private fun TimeSetting(
             label = { Text(stringResource(R.string.time_label)) },
             modifier = Modifier.width(140.dp)
         )
+    }
+}
+
+@Composable
+private fun QuickStart() {
+    val context = LocalContext.current
+    var message by remember { mutableStateOf<Int?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.quick_start), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.quick_start_hint), style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(
+                onClick = { if (!Widgets.requestPin(context)) message = R.string.widget_unsupported }
+            ) { Text(stringResource(R.string.add_widget)) }
+            OutlinedButton(
+                onClick = {
+                    RecordTileService.requestAdd(context) {
+                        message = if (it) R.string.tile_added else R.string.tile_not_added
+                    }
+                }
+            ) { Text(stringResource(R.string.add_tile)) }
+        }
+        message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
     }
 }

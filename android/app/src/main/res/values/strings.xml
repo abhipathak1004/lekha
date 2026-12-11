@@ -216,4 +216,14 @@
         <item quantity="one">%d moment marked</item>
         <item quantity="other">%d moments marked</item>
     </plurals>
+    <string name="widget_description">Record, add a task and see what you picked for today</string>
+    <string name="widget_nothing_picked">Nothing picked yet. Tap to choose.</string>
+    <string name="picked_for_today">Picked for today</string>
+    <string name="quick_start">Quick start</string>
+    <string name="quick_start_hint">Add Lekha to your home screen or quick settings to start recording in one tap.</string>
+    <string name="add_widget">Add home-screen widget</string>
+    <string name="add_tile">Add quick-settings tile</string>
+    <string name="widget_unsupported">Your launcher cannot add widgets this way. Long-press the home screen and choose Widgets.</string>
+    <string name="tile_added">Tile added</string>
+    <string name="tile_not_added">The tile was not added</string>
 </resources>
