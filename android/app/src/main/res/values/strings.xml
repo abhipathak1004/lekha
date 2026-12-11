@@ -226,4 +226,13 @@
     <string name="widget_unsupported">Your launcher cannot add widgets this way. Long-press the home screen and choose Widgets.</string>
     <string name="tile_added">Tile added</string>
     <string name="tile_not_added">The tile was not added</string>
+    <string name="speech_model">Speech model</string>
+    <string name="speech_model_installed">The speech model is installed. Transcription works without the internet.</string>
+    <string name="speech_model_missing_hint">Lekha needs the Whisper turbo model to transcribe. Unpack sherpa-onnx-whisper-turbo on a computer, copy the folder to this phone, then choose it here. It is checked against the expected files.</string>
+    <string name="speech_model_choose">Choose the model folder</string>
+    <string name="speech_model_replace">Choose a different folder</string>
+    <string name="import_done">Imported and checked.</string>
+    <string name="import_missing">These files were not in that folder: %1$s</string>
+    <string name="import_corrupt">%1$s is not the file Lekha expects. Copy it again.</string>
+    <string name="import_failed">Could not copy the model. Check free space and try again.</string>
 </resources>

@@ -1,5 +1,7 @@
 package app.lekha
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +16,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
@@ -29,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +47,7 @@ import app.lekha.core.notes.PromptPresets
 import app.lekha.core.notes.PromptStyle
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -76,6 +81,9 @@ fun SettingsScreen() {
             supportingText = { Text(stringResource(R.string.my_names_hint)) },
             modifier = Modifier.fillMaxWidth()
         )
+
+        HorizontalDivider()
+        SpeechModelSection()
 
         HorizontalDivider()
         QuickStart()
@@ -401,5 +409,66 @@ private fun QuickStart() {
             ) { Text(stringResource(R.string.add_tile)) }
         }
         message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@Composable
+private fun SpeechModelSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var installed by remember { mutableStateOf(SpeechModel.installed(context)) }
+    var progress by remember { mutableStateOf<Float?>(null) }
+    var result by remember { mutableStateOf<ImportResult?>(null) }
+
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree == null) return@rememberLauncherForActivityResult
+        result = null
+        progress = 0f
+        scope.launch {
+            val outcome = ModelImport.import(context, tree) { _, done, total ->
+                progress = if (total > 0) done.toFloat() / total else null
+            }
+            progress = null
+            result = outcome
+            installed = SpeechModel.installed(context)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.speech_model), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(if (installed) R.string.speech_model_installed else R.string.speech_model_missing_hint),
+            style = MaterialTheme.typography.bodySmall
+        )
+        if (progress != null) {
+            LinearProgressIndicator(progress = { progress ?: 0f }, modifier = Modifier.fillMaxWidth())
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = { pick.launch(null) }) {
+                    Text(stringResource(if (installed) R.string.speech_model_replace else R.string.speech_model_choose))
+                }
+                if (installed) {
+                    TextButton(
+                        onClick = {
+                            SpeechModel.remove(context)
+                            installed = false
+                        }
+                    ) { Text(stringResource(R.string.remove_key)) }
+                }
+            }
+        }
+        when (val outcome = result) {
+            ImportResult.Done -> Text(stringResource(R.string.import_done), style = MaterialTheme.typography.bodySmall)
+
+            is ImportResult.Missing -> Warning(
+                stringResource(R.string.import_missing, outcome.names.joinToString(", "))
+            )
+
+            is ImportResult.Corrupt -> Warning(stringResource(R.string.import_corrupt, outcome.name))
+
+            ImportResult.Failed -> Warning(stringResource(R.string.import_failed))
+
+            null -> Unit
+        }
     }
 }
