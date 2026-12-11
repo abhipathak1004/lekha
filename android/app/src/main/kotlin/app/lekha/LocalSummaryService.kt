@@ -107,7 +107,10 @@ class LocalSummaryService : Service() {
         if (parts.size > 1) {
             parts.forEachIndexed { index, part ->
                 state.value = LocalStatus(job.meetingId, index + 1, steps)
-                val notes = loaded.generate(LocalNotes.partPrompt(index + 1, parts.size, part), LocalNotes.REPLY_TOKENS)
+                val notes = loaded.generate(
+                    LocalNotes.partPrompt(index + 1, parts.size, part),
+                    LocalNotes.PART_REPLY_TOKENS
+                )
                 if (notes == null || cancelled) {
                     failure = loaded.error()
                     return null

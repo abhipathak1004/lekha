@@ -10,8 +10,14 @@ object LocalNotes {
     /** Tokens of transcript the model reads at once; the rest of its window holds the answer. */
     const val PART_TOKENS = 3_600
 
-    /** The most tokens the model may write for one part or for the final notes. */
+    /** The most tokens the model may write for the final notes. */
     const val REPLY_TOKENS = 900
+
+    /**
+     * The most it may write for one part. Writing is the slow half on a phone (about 7 tokens
+     * a second), and the final step only needs the facts.
+     */
+    const val PART_REPLY_TOKENS = 450
 
     /** Qwen's chat format, with thinking switched off so the reply is only the answer. */
     fun chat(message: String): String =
@@ -50,8 +56,9 @@ object LocalNotes {
     fun partPrompt(index: Int, total: Int, text: String): String = chat(
         """
         |This is part $index of $total of a meeting transcript. It may mix English, Hindi and Hinglish.
-        |Write short English bullet points of what matters in this part: what was discussed,
-        |decisions made, tasks with who must do them and any date said, and questions left open.
+        |Write at most 10 short English bullet points, under 20 words each, of what matters in this
+        |part: what was discussed, decisions made, tasks with who must do them and any date said,
+        |and questions left open.
         |Keep names and dates exactly as said. Do not invent anything. No introduction.
         |--- TRANSCRIPT ---
         |$text

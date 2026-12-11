@@ -52,8 +52,23 @@ Debug build installed over USB; models copied with `adb` and checked by SHA-256
 
 Not yet tested: widget, tile, reminders, recording with marks, in-app model import,
 backup, Roman letters, read aloud, break-it-down, Ask my meetings, Claude/OpenAI calls.
-Slowness to look at: prefill of a 3,600-token part takes about 3 to 4 minutes. Smaller
-parts, fewer tokens per part, or 5 threads are the first things to try.
+
+### Speed investigation (11 Dec 2026)
+Measured with the same engine built as a command-line tool (`tools/llm/`) and run on the phone.
+
+| Test | Result |
+|---|---|
+| Prefill, 863 tokens, Q4_K_M, 4 threads | 30 s (about 28 tokens/s) |
+| Same with 5 threads | 37 s: slower, a slow core joins in |
+| Same pinned to the fast cores (`taskset`) | 30 to 33 s: no gain |
+| One fast core only | 88 s: four threads give about 3x, so the CPU is the limit |
+| Generation | about 7 tokens/s |
+| One full part (3,300 tokens), reply capped at 450 | about 200 s, almost all of it reading |
+| Same prompt, Q4_0 copy of the model | 20 s instead of 30 s (1.5x faster reading), 44 s against 58 s with 200 tokens written |
+
+So a one-hour meeting costs roughly 13 minutes with the capped part replies (was 17); there
+is no cheap gain left in threads or part size. Q4_0 (about 2.4 GB, needs a new download) or
+a smaller model (Qwen3 1.7B) would cut it further at some cost in quality; not adopted yet.
 
 ## Whisper turbo on the OnePlus 11 (8 Dec 2026)
 sherpa-onnx 2.0.3, INT8, CPU, 4 threads, debug build, one run:
