@@ -379,21 +379,22 @@ private fun AskDialog(onClose: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var answer by remember { mutableStateOf<AiResult?>(null) }
     var confirm by remember { mutableStateOf(false) }
+    // With no key, the question goes to the Claude or Gemini app instead.
+    var handoff by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(R.string.ask_meetings)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (provider == null) {
-                    Text(stringResource(R.string.ai_no_key))
-                } else {
+                run {
                     OutlinedTextField(
                         value = question,
                         onValueChange = {
                             question = it
                             excerpts = null
                             answer = null
+                            handoff = null
                         },
                         label = { Text(stringResource(R.string.your_question)) },
                         modifier = Modifier.fillMaxWidth()
@@ -416,23 +417,32 @@ private fun AskDialog(onClose: () -> Unit) {
 
                         null -> excerpts?.takeIf { it.isEmpty() }?.let { Text(stringResource(R.string.nothing_found)) }
                     }
+                    handoff?.takeIf { answer == null }?.let {
+                        AppHandoff(
+                            prompt = it,
+                            accept = { reply -> reply.isNotBlank() },
+                            onReply = { reply -> answer = AiResult.Success(reply.trim()) },
+                            prominent = true
+                        )
+                    }
                 }
             }
         },
         confirmButton = {
-            if (provider != null) {
-                Button(
-                    enabled = question.isNotBlank() && !busy,
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            excerpts = Assistant.excerpts(context, question)
-                            busy = false
-                            if (excerpts?.isNotEmpty() == true) confirm = true
+            Button(
+                enabled = question.isNotBlank() && !busy,
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        val found = Assistant.excerpts(context, question)
+                        excerpts = found
+                        busy = false
+                        if (found.isNotEmpty()) {
+                            if (provider != null) confirm = true else handoff = Assistant.answerPrompt(question, found)
                         }
                     }
-                ) { Text(stringResource(R.string.ask)) }
-            }
+                }
+            ) { Text(stringResource(R.string.ask)) }
         },
         dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } }
     )

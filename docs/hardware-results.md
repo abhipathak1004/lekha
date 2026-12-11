@@ -185,6 +185,18 @@ Notes are now reached from a meeting's **Notes** tab.
 | Cancel in the middle | Stops quickly; no error shown | |
 | Notes quality: owners, dates, decisions | Compare with Gemini on the same meeting | |
 
+### Claude and Gemini apps (no keys)
+| Step | Expected | Result |
+|---|---|---|
+| Today, task menu, Break it down | "Send to Claude" and "Send to Gemini" buttons | Seen 11 Dec |
+| Tap Send to Claude | Claude opens a new chat with the prompt typed in, not sent | Worked 11 Dec |
+| Tap Send to Gemini | Gemini opens with the prompt typed in, not sent | Worked 11 Dec |
+| Copy some text in the app, return to Lekha | The text appears as the reply (steps or notes) with no paste tap | Worked 11 Dec with sample text typed in Gemini; not yet with a real reply |
+| Meeting, Notes: send a real transcript to Claude, send it, copy the reply, return | Draft to review appears by itself | |
+| Same with Gemini | Same | |
+| Diary, Ask your meetings, with no key saved | Excerpts are found, then the app buttons appear; copied reply shows as the answer | |
+| Uninstall or disable one app | Its button disappears | |
+
 ### Styles and providers
 | Step | Expected | Result |
 |---|---|---|

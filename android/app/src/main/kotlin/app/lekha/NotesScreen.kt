@@ -225,14 +225,16 @@ private fun GetNotes(model: NotesViewModel, recording: File) {
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         Text(stringResource(R.string.use_an_app), style = MaterialTheme.typography.titleSmall)
         Secondary(stringResource(R.string.use_an_app_hint))
+        AppHandoff(
+            prompt = model.wholePrompt(),
+            accept = { "LEKHA-NOTES" in it },
+            onReply = model::paste,
+            prominent = ready.isEmpty() && !localReady
+        )
         val share = {
             shareFailed = !shareText(context, model.wholePrompt())
         }
-        if (ready.isEmpty() && !localReady) {
-            Button(onClick = share, modifier = full) { Text(stringResource(R.string.send_to_app)) }
-        } else {
-            OutlinedButton(onClick = share, modifier = full) { Text(stringResource(R.string.send_to_app)) }
-        }
+        OutlinedButton(onClick = share, modifier = full) { Text(stringResource(R.string.send_to_app)) }
         if (shareFailed) Warning(stringResource(R.string.share_failed))
         parts.forEachIndexed { index, part ->
             val label = if (parts.size == 1) {
@@ -241,9 +243,6 @@ private fun GetNotes(model: NotesViewModel, recording: File) {
                 stringResource(R.string.copy_part, index + 1, parts.size)
             }
             OutlinedButton(onClick = { copyPrompt(context, part) }, modifier = full) { Text(label) }
-        }
-        OutlinedButton(onClick = { model.paste(clipboardText(context)) }, modifier = full) {
-            Text(stringResource(R.string.paste_reply))
         }
     }
 
@@ -320,12 +319,3 @@ private fun copyPrompt(context: Context, text: String) {
     clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
 }
-
-/** Read only when the user taps "Paste". */
-private fun clipboardText(context: Context): String = context.getSystemService(ClipboardManager::class.java)
-    .primaryClip
-    ?.takeIf { it.itemCount > 0 }
-    ?.getItemAt(0)
-    ?.coerceToText(context)
-    ?.toString()
-    .orEmpty()

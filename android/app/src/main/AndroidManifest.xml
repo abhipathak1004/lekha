@@ -15,6 +15,11 @@
 
     <uses-feature android:name="android.hardware.microphone" />
 
+    <queries>
+        <package android:name="com.anthropic.claude" />
+        <package android:name="com.google.android.apps.bard" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"

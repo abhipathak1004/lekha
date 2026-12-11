@@ -34,7 +34,7 @@ Items marked 📱 can only be verified on the OnePlus 11.
 ## B1: Styles and providers
 - [ ] 📱 Editable note styles, with built-in presets including "What was discussed" (no tasks)
 - [ ] 📱 Claude API and OpenAI-compatible providers, a main service, a confirmation naming the host
-- [ ] 📱 "Send to an app…" (Android share sheet) for the Gemini and Claude apps
+- [ ] 📱 "Send to Claude" / "Send to Gemini" buttons (installed apps) and the share sheet; the copied reply is picked up on return
   - Built; the three providers and the share sheet have not been tried with real keys or apps.
 
 ## B2: Today and reminders

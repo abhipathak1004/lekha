@@ -37,7 +37,6 @@
     <string name="back">Back</string>
     <string name="copy_prompt">Copy for an assistant</string>
     <string name="copy_part">Copy part %1$d of %2$d</string>
-    <string name="paste_reply">Paste the reply</string>
     <string name="clipboard_empty">The clipboard has no text.</string>
     <string name="clipboard_is_prompt">That is the text you copied for the assistant, not its reply.</string>
     <string name="send_title">Send this transcript to Google?</string>
@@ -98,7 +97,13 @@
     </plurals>
     <string name="view_notes">View notes</string>
     <string name="ai_waiting">Waiting for the reply…</string>
-    <string name="ai_no_key">Add a key in Settings to create notes in one tap.</string>
+    <string name="ai_no_key">No key is set up. Use the Claude or Gemini app below, or add a key in Settings for one-tap notes.</string>
+    <string name="send_to_named_app">Send to %1$s</string>
+    <string name="no_chat_app">The Claude and Gemini apps are not installed. Use another app or copy the text.</string>
+    <string name="handoff_waiting">In %1$s, send it, then tap its Copy button under the reply and come back here.</string>
+    <string name="handoff_failed">Could not open %1$s with the text.</string>
+    <string name="break_down_app_hint">Only this task\'s words are sent, and only to the app you tap.</string>
+    <string name="use_copied_reply">Use the copied reply</string>
     <string name="ai_bad_key">The service did not accept the API key.</string>
     <string name="ai_bad_request">The service rejected the request.</string>
     <string name="ai_unknown_model">No such model. Check the model name in Settings.</string>
@@ -115,8 +120,8 @@
     <string name="style_tasks">Creates tasks to review</string>
     <string name="style_no_tasks">Notes only, no tasks</string>
     <string name="use_an_app">Or use an app you already have</string>
-    <string name="use_an_app_hint">Send the transcript to the Gemini or Claude app, or any chat app, then copy its reply and paste it here.</string>
-    <string name="send_to_app">Send to an app…</string>
+    <string name="use_an_app_hint">Opens the app with the transcript ready. Send it there, copy the reply and come back: Lekha takes it from the clipboard.</string>
+    <string name="send_to_app">Send to another app…</string>
     <string name="share_failed">Could not hand the text to an app. Try copying it instead.</string>
     <string name="styles_title">Notes styles</string>
     <string name="styles_hint">The instructions sent with each transcript. You can change any of them. Use {title}, {date}, {minutes} and {my_name}; the transcript is added for you.</string>

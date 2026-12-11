@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.lekha.core.ai.AiResult
 import app.lekha.core.diary.parseSteps
+import app.lekha.core.diary.stepsPrompt
 import app.lekha.core.notes.Task
 import app.lekha.core.today.buildToday
 import app.lekha.core.today.nudgeMessage
@@ -239,6 +240,13 @@ private fun BreakDownDialog(task: Task, onAdd: (List<String>) -> Unit, onClose: 
     val chosen = remember { mutableStateListOf<String>() }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    val take = { reply: String ->
+        val found = parseSteps(reply)
+        steps = found
+        chosen.clear()
+        chosen.addAll(found)
+        failed = found.isEmpty()
+    }
 
     AlertDialog(
         onDismissRequest = onClose,
@@ -248,7 +256,15 @@ private fun BreakDownDialog(task: Task, onAdd: (List<String>) -> Unit, onClose: 
                 Text(task.text, style = MaterialTheme.typography.bodyLarge)
                 val list = steps
                 when {
-                    provider == null -> Text(stringResource(R.string.ai_no_key))
+                    provider == null && list == null -> {
+                        Text(stringResource(R.string.break_down_app_hint))
+                        AppHandoff(
+                            prompt = stepsPrompt(task.text),
+                            accept = { reply -> parseSteps(reply).isNotEmpty() },
+                            onReply = take,
+                            prominent = true
+                        )
+                    }
 
                     busy -> LinearProgressIndicator(Modifier.fillMaxWidth())
 
@@ -262,7 +278,18 @@ private fun BreakDownDialog(task: Task, onAdd: (List<String>) -> Unit, onClose: 
                         }
                     }
 
-                    else -> Text(stringResource(R.string.break_down_hint, settings.host(provider)))
+                    else -> {
+                        if (provider != null) {
+                            Text(stringResource(R.string.break_down_hint, settings.host(provider)))
+                        }
+                        Text(stringResource(R.string.break_down_app_hint))
+                        AppHandoff(
+                            prompt = stepsPrompt(task.text),
+                            accept = { reply -> parseSteps(reply).isNotEmpty() },
+                            onReply = take,
+                            prominent = false
+                        )
+                    }
                 }
                 if (failed) Warning(stringResource(R.string.ask_failed))
             }

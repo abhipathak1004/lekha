@@ -16,8 +16,9 @@ This describes the Android app, which is still being built.
   service when you ask for notes and confirm. Each time, Lekha names the host that
   will receive it. Lekha asks Gemini not to store the request. For the others, the
   service's own terms apply: read them before sending anything confidential.
-- **Sending to an app** (Gemini, Claude, any chat app) hands the text to the app
-  you choose in Android's share sheet. What it does with it is up to that app. Google's
+- **Sending to an app** (the Claude or Gemini button, or any chat app in Android's share
+  sheet) hands the text to the app you tap. After you return, Lekha reads the clipboard once
+  to pick up the reply, and only then. What it does with it is up to that app. Google's
   terms for your key apply; on unpaid quota Google may use that text to improve
   its products, and people may review it.
 - **Reminders and notifications are made on the phone.** Nothing is sent anywhere to
