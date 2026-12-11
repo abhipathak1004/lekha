@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -75,6 +76,9 @@ fun SettingsScreen() {
             supportingText = { Text(stringResource(R.string.my_names_hint)) },
             modifier = Modifier.fillMaxWidth()
         )
+
+        HorizontalDivider()
+        ReminderSettings(settings)
 
         HorizontalDivider()
         Text(stringResource(R.string.styles_title), style = MaterialTheme.typography.titleMedium)
@@ -303,3 +307,73 @@ private fun StyleEditor(
 
 /** True if this built-in style differs from how the app ships it. */
 private fun PromptStyle.isEdited(): Boolean = PromptPresets.all.firstOrNull { it.id == id }?.let { it != this } == true
+
+@Composable
+private fun ReminderSettings(settings: Settings) {
+    val context = LocalContext.current
+    var morningOn by remember { mutableStateOf(settings.morningOn) }
+    var morning by remember { mutableStateOf(settings.morningTime) }
+    var eveningOn by remember { mutableStateOf(settings.eveningOn) }
+    var evening by remember { mutableStateOf(settings.eveningTime) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.reminders_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.reminders_hint), style = MaterialTheme.typography.bodySmall)
+        TimeSetting(
+            label = stringResource(R.string.morning_plan_label),
+            on = morningOn,
+            time = morning,
+            valid = settings.parseTime(morning) != null,
+            onOn = {
+                morningOn = it
+                settings.morningOn = it
+                Reminders.reschedule(context)
+            },
+            onTime = {
+                morning = it
+                if (settings.parseTime(it) != null) settings.morningTime = it.trim()
+                Reminders.reschedule(context)
+            }
+        )
+        TimeSetting(
+            label = stringResource(R.string.evening_label),
+            on = eveningOn,
+            time = evening,
+            valid = settings.parseTime(evening) != null,
+            onOn = {
+                eveningOn = it
+                settings.eveningOn = it
+                Reminders.reschedule(context)
+            },
+            onTime = {
+                evening = it
+                if (settings.parseTime(it) != null) settings.eveningTime = it.trim()
+                Reminders.reschedule(context)
+            }
+        )
+    }
+}
+
+@Composable
+private fun TimeSetting(
+    label: String,
+    on: Boolean,
+    time: String,
+    valid: Boolean,
+    onOn: (Boolean) -> Unit,
+    onTime: (String) -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Switch(checked = on, onCheckedChange = onOn)
+        Text(label, modifier = Modifier.weight(1f))
+        OutlinedTextField(
+            value = time,
+            onValueChange = onTime,
+            enabled = on,
+            isError = on && !valid,
+            singleLine = true,
+            label = { Text(stringResource(R.string.time_label)) },
+            modifier = Modifier.width(140.dp)
+        )
+    }
+}

@@ -140,4 +140,65 @@
     <string name="terms_gemini">Free keys: Google may use what you send to improve its products, and people may review it. A project with billing turned on is not used that way. Google is asked not to store requests.</string>
     <string name="terms_claude">Anthropic\'s API terms apply to what you send. Read them before sending anything confidential.</string>
     <string name="terms_openai">Works with OpenAI and services that copy its interface. The service you enter decides what happens to your text.</string>
+    <string name="tab_today">Today</string>
+    <string name="something_for_today">Something to do today</string>
+    <string name="your_picks">Picked for today</string>
+    <string name="no_picks">Nothing chosen yet. Pick up to three things below, or add one above.</string>
+    <string name="that_is_enough">That is enough for today. The rest can wait.</string>
+    <string name="pick_from">Pick from these</string>
+    <string name="pick">Pick</string>
+    <string name="decision_hint">Nothing here is a failure. Do it today, move it, or let it go.</string>
+    <string name="since">since %1$s</string>
+    <string name="do_today">Do today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="drop">Let go</string>
+    <string name="dropped">Let go of it</string>
+    <string name="undo">Undo</string>
+    <string name="show_more">Show the rest</string>
+    <string name="waiting_on">Waiting on others</string>
+    <string name="copy_nudge">Copy a nudge</string>
+    <string name="got_it">Got it</string>
+    <string name="nudge_copied">Message copied. Paste it wherever you chat.</string>
+    <string name="focus_25">Focus for 25 minutes</string>
+    <string name="remind_hour">Remind me in an hour</string>
+    <string name="not_today">Not today</string>
+    <string name="focus_started">Focus time started. I will remind you when 25 minutes are up.</string>
+    <string name="reminder_set_hour">I will remind you in an hour.</string>
+    <string name="reminder_at">Reminder at %1$s</string>
+    <string name="allow_notifications">Allow notifications so Lekha can remind you. It only sends a few a day.</string>
+    <string name="allow">Allow notifications</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="tap_to_open_today">Tap to open Today.</string>
+    <string name="reminder_text">Reminder</string>
+    <string name="action_done">Done</string>
+    <string name="action_hour">In 1 hour</string>
+    <string name="action_tomorrow">Tomorrow</string>
+    <string name="morning_plan">Plan your day</string>
+    <string name="morning_planned">Your day</string>
+    <string name="evening_title">How did today go?</string>
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_hint">At most two a day, plus any you ask for. Times as 24-hour HH:mm.</string>
+    <string name="morning_plan_label">Morning plan</string>
+    <string name="evening_label">Evening check</string>
+    <string name="time_label">Time (HH:mm)</string>
+    <plurals name="need_decision">
+        <item quantity="one">%d task needs a decision</item>
+        <item quantity="other">%d tasks need a decision</item>
+    </plurals>
+    <plurals name="more_reminders">
+        <item quantity="one">%d more reminder</item>
+        <item quantity="other">%d more reminders</item>
+    </plurals>
+    <plurals name="morning_plan_text">
+        <item quantity="one">%d task is waiting. Pick up to three for today.</item>
+        <item quantity="other">%d tasks are waiting. Pick up to three for today.</item>
+    </plurals>
+    <plurals name="morning_planned_text">
+        <item quantity="one">%1$s</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+    <plurals name="evening_text">
+        <item quantity="one">%d thing is still open. Finish it, move it, or let it go.</item>
+        <item quantity="other">%d things are still open. Finish them, move them, or let them go.</item>
+    </plurals>
 </resources>

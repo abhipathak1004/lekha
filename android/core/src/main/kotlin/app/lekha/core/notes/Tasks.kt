@@ -12,9 +12,19 @@ data class Task(
     val owner: String?,
     val isMine: Boolean,
     val due: LocalDate?,
-    val doneAt: LocalDateTime?
+    val doneAt: LocalDateTime?,
+    /** The day this was picked as one of the few things to do. */
+    val planDate: LocalDate? = null,
+    /** When to remind about it. */
+    val remindAt: LocalDateTime? = null,
+    /** Let go of on purpose. Kept so the same notes do not bring it back. */
+    val droppedAt: LocalDateTime? = null
 ) {
     val done get() = doneAt != null
+    val dropped get() = droppedAt != null
+
+    /** Mine, or with no owner named, which is nearly always mine. */
+    val mine get() = isMine || owner.isNullOrBlank()
 }
 
 /** What saving one reviewed item should do. */
@@ -44,7 +54,7 @@ enum class TaskGroup { OVERDUE, TODAY, UPCOMING, NO_DATE, DONE }
 
 /** Tasks in display order. Empty groups are left out. */
 fun groupTasks(tasks: List<Task>, today: LocalDate): Map<TaskGroup, List<Task>> {
-    val grouped = tasks.groupBy { task ->
+    val grouped = tasks.filterNot { it.dropped }.groupBy { task ->
         val due = task.due
         when {
             task.done -> TaskGroup.DONE

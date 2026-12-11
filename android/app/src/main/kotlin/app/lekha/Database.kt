@@ -20,7 +20,7 @@ import java.time.LocalDateTime
  * Notes and to-dos. A meeting is identified by its recording's name; deleting the
  * recording keeps its notes and tasks.
  */
-class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 3) {
+class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 4) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE notes (
@@ -39,17 +39,50 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
                  is_mine    INTEGER NOT NULL DEFAULT 0,
                  due_date   TEXT,
                  done_at    TEXT,
-                 created_at TEXT NOT NULL)"""
+                 created_at TEXT NOT NULL,
+                 plan_date  TEXT,
+                 remind_at  TEXT,
+                 dropped_at TEXT)"""
         )
         db.execSQL("CREATE INDEX tasks_meeting ON tasks(meeting_id)")
         createTitles(db)
         createStyles(db)
+        createBookmarks(db)
     }
 
     // Version 2 added meeting names. Existing notes and tasks are kept.
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createTitles(db)
         if (oldVersion < 3) createStyles(db)
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE tasks ADD COLUMN plan_date TEXT")
+            db.execSQL("ALTER TABLE tasks ADD COLUMN remind_at TEXT")
+            db.execSQL("ALTER TABLE tasks ADD COLUMN dropped_at TEXT")
+            createBookmarks(db)
+        }
+    }
+
+    private fun createBookmarks(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE bookmarks (
+                 meeting_id TEXT NOT NULL,
+                 at_s       INTEGER NOT NULL,
+                 created_at TEXT NOT NULL)"""
+        )
+        db.execSQL("CREATE INDEX bookmarks_meeting ON bookmarks(meeting_id)")
+    }
+
+    /** Moments the user marked while recording, in seconds. */
+    fun bookmarks(meetingId: String): List<Long> =
+        query("SELECT at_s FROM bookmarks WHERE meeting_id = ? ORDER BY at_s", arrayOf(meetingId)) { it.getLong(0) }
+
+    fun addBookmark(meetingId: String, seconds: Long) {
+        val row = ContentValues().apply {
+            put("meeting_id", meetingId)
+            put("at_s", seconds)
+            put("created_at", LocalDateTime.now().toString())
+        }
+        writableDatabase.insertOrThrow("bookmarks", null, row)
     }
 
     private fun createStyles(db: SQLiteDatabase) {
@@ -147,18 +180,52 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
         }
     }
 
-    fun add(text: String) {
+    /** A task typed in by hand. [plan] picks it for that day. */
+    fun add(text: String, plan: LocalDate? = null) {
         val item = ActionItem(text.trim(), null, true, null, null, false)
         writableDatabase.insertOrThrow(
             "tasks",
             null,
-            values(item).apply { put("created_at", LocalDateTime.now().toString()) }
+            values(item).apply {
+                put("created_at", LocalDateTime.now().toString())
+                put("plan_date", plan?.toString())
+            }
         )
     }
 
     fun setDone(id: Long, done: Boolean) {
         val change = ContentValues()
-        if (done) change.put("done_at", LocalDateTime.now().toString()) else change.putNull("done_at")
+        if (done) {
+            change.put("done_at", LocalDateTime.now().toString())
+            change.putNull("remind_at")
+        } else {
+            change.putNull("done_at")
+        }
+        writableDatabase.update("tasks", change, "id = ?", arrayOf(id.toString()))
+    }
+
+    /** Pick a task for [day], or put it back with `null`. */
+    fun setPlan(id: Long, day: LocalDate?) = setColumn(id, "plan_date", day?.toString())
+
+    fun setDue(id: Long, day: LocalDate?) = setColumn(id, "due_date", day?.toString())
+
+    fun setRemind(id: Long, at: LocalDateTime?) = setColumn(id, "remind_at", at?.toString())
+
+    /** Let go of a task on purpose, or take it back. */
+    fun setDropped(id: Long, dropped: Boolean) {
+        val change = ContentValues()
+        if (dropped) {
+            change.put("dropped_at", LocalDateTime.now().toString())
+            change.putNull("plan_date")
+            change.putNull("remind_at")
+        } else {
+            change.putNull("dropped_at")
+        }
+        writableDatabase.update("tasks", change, "id = ?", arrayOf(id.toString()))
+    }
+
+    private fun setColumn(id: Long, column: String, value: String?) {
+        val change = ContentValues().apply { put(column, value) }
         writableDatabase.update("tasks", change, "id = ?", arrayOf(id.toString()))
     }
 
@@ -183,7 +250,10 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
             owner = text("owner"),
             isMine = row.getInt(row.getColumnIndexOrThrow("is_mine")) != 0,
             due = text("due_date")?.let(LocalDate::parse),
-            doneAt = text("done_at")?.let(LocalDateTime::parse)
+            doneAt = text("done_at")?.let(LocalDateTime::parse),
+            planDate = text("plan_date")?.let(LocalDate::parse),
+            remindAt = text("remind_at")?.let(LocalDateTime::parse),
+            droppedAt = text("dropped_at")?.let(LocalDateTime::parse)
         )
     }
 

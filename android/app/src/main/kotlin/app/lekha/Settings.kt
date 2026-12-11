@@ -7,8 +7,12 @@ import android.util.Base64
 import androidx.core.content.edit
 import app.lekha.core.ai.Gemini
 import app.lekha.core.ai.OpenAiCompatible
+import app.lekha.core.today.DailyReminders
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeParseException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -37,6 +41,37 @@ class Settings(context: Context) {
     var styleId: String?
         get() = preferences.getString("style", null)
         set(value) = preferences.edit { putString("style", value) }
+
+    /** The two daily nudges. A switch and a time each, as `HH:mm`. */
+    var morningOn: Boolean
+        get() = preferences.getBoolean("morning_on", true)
+        set(value) = preferences.edit { putBoolean("morning_on", value) }
+    var morningTime: String
+        get() = preferences.getString("morning_time", null) ?: "09:00"
+        set(value) = preferences.edit { putString("morning_time", value) }
+    var eveningOn: Boolean
+        get() = preferences.getBoolean("evening_on", true)
+        set(value) = preferences.edit { putBoolean("evening_on", value) }
+    var eveningTime: String
+        get() = preferences.getString("evening_time", null) ?: "18:00"
+        set(value) = preferences.edit { putString("evening_time", value) }
+
+    /** `null` when [text] is not a valid `HH:mm`. */
+    fun parseTime(text: String): LocalTime? = try {
+        LocalTime.parse(text.trim().padStart(5, '0'))
+    } catch (_: DateTimeParseException) {
+        null
+    }
+
+    fun dailyReminders() = DailyReminders(
+        morning = if (morningOn) parseTime(morningTime) else null,
+        evening = if (eveningOn) parseTime(eveningTime) else null
+    )
+
+    /** The day each daily nudge was last posted, so it is not posted twice. */
+    fun lastPosted(slot: String): LocalDate? = preferences.getString("last_$slot", null)?.let(LocalDate::parse)
+
+    fun setLastPosted(slot: String, day: LocalDate) = preferences.edit { putString("last_$slot", day.toString()) }
 
     fun model(provider: Provider): String = preferences.getString("model_${provider.id}", null)
         // Before there were several providers, this held Gemini's model.
