@@ -66,8 +66,9 @@ as in the first run.
   model, so the key and request were accepted as far as the service.
 - A sentence saying there were no action items had been saved as a task; fixed in
   the parser (tasks already saved are not changed).
-- To check: in one Hindi recording some pieces came out in English. Whisper may
-  be translating rather than transcribing them.
+- In one recording some pieces came out in English after Hindi ones. The developer
+  confirmed the audio itself switched to English, so Whisper was not translating.
+  Still untested: a single piece that mixes both languages.
 - Light theme and large font size not checked.
 
 ## Test steps for the OnePlus 11
