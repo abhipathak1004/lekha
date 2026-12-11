@@ -5,7 +5,8 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.edit
-import app.lekha.core.gemini.Gemini
+import app.lekha.core.ai.Gemini
+import app.lekha.core.ai.OpenAiCompatible
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -19,15 +20,11 @@ private const val CIPHER = "AES/GCM/NoPadding"
 private const val TAG_BITS = 128
 
 /**
- * User settings. The API key is encrypted with a key that never leaves the
- * Android Keystore, is excluded from backups and is never logged.
+ * User settings. API keys are encrypted with a key that never leaves the Android
+ * Keystore, are excluded from backups and are never logged.
  */
 class Settings(context: Context) {
     private val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-
-    var model: String
-        get() = preferences.getString("model", null) ?: Gemini.DEFAULT_MODEL
-        set(value) = preferences.edit { putString("model", value.trim()) }
 
     /** The user's name and aliases, comma separated, to recognise their own tasks. */
     var myNames: String
@@ -36,10 +33,60 @@ class Settings(context: Context) {
 
     fun myNameList(): List<String> = myNames.split(',').map(String::trim).filter(String::isNotEmpty)
 
-    val hasApiKey get() = apiKey() != null
+    /** Which note style is chosen, by id. */
+    var styleId: String?
+        get() = preferences.getString("style", null)
+        set(value) = preferences.edit { putString("style", value) }
 
-    fun apiKey(): String? {
-        val stored = preferences.getString("api_key", null) ?: return null
+    fun model(provider: Provider): String = preferences.getString("model_${provider.id}", null)
+        // Before there were several providers, this held Gemini's model.
+        ?: preferences.getString("model", null).takeIf { provider == Provider.GEMINI }
+        ?: provider.defaultModel
+
+    fun setModel(provider: Provider, model: String) {
+        preferences.edit { putString("model_${provider.id}", model.trim()) }
+    }
+
+    var openAiAddress: String
+        get() = preferences.getString("openai_url", null) ?: OpenAiCompatible.DEFAULT_BASE_URL
+        set(value) = preferences.edit { putString("openai_url", value.trim()) }
+
+    fun isValidModel(provider: Provider, model: String): Boolean = if (provider == Provider.OPENAI) {
+        OpenAiCompatible.isValidModel(model.trim())
+    } else {
+        Gemini.isValidModel(model.trim())
+    }
+
+    /** The host that would receive the transcript, as shown in the confirmation. */
+    fun host(provider: Provider): String = when (provider) {
+        Provider.GEMINI -> "generativelanguage.googleapis.com"
+        Provider.CLAUDE -> "api.anthropic.com"
+        Provider.OPENAI -> OpenAiCompatible.host(openAiAddress).orEmpty()
+    }
+
+    fun hasApiKey(provider: Provider) = apiKey(provider) != null
+
+    /** A key is saved and the model and address (if any) are usable. */
+    fun isReady(provider: Provider): Boolean = hasApiKey(provider) &&
+        isValidModel(provider, model(provider)) &&
+        (provider != Provider.OPENAI || OpenAiCompatible.endpoint(openAiAddress) != null)
+
+    fun readyProviders(): List<Provider> = Provider.entries.filter(::isReady)
+
+    var chosenProvider: Provider?
+        get() = Provider.entries.firstOrNull { it.id == preferences.getString("provider", null) }
+        set(value) = preferences.edit { putString("provider", value?.id) }
+
+    /** The chosen provider if it still works, otherwise the first that does. */
+    fun defaultProvider(): Provider? = readyProviders().let { ready ->
+        ready.firstOrNull { it == chosenProvider } ?: ready.firstOrNull()
+    }
+
+    fun apiKey(provider: Provider): String? {
+        val stored = preferences.getString(keyName(provider), null)
+            // Before there were several providers, the single key was Gemini's.
+            ?: preferences.getString("api_key", null).takeIf { provider == Provider.GEMINI }
+            ?: return null
         return try {
             val (iv, data) = stored.split(':', limit = 2).map { Base64.decode(it, Base64.NO_WRAP) }
             val cipher = Cipher.getInstance(CIPHER)
@@ -52,17 +99,25 @@ class Settings(context: Context) {
         }
     }
 
-    fun saveApiKey(key: String) {
+    fun saveApiKey(provider: Provider, key: String) {
         val cipher = Cipher.getInstance(CIPHER)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
         val data = cipher.doFinal(key.trim().toByteArray())
         val encoded = listOf(cipher.iv, data).joinToString(":") { Base64.encodeToString(it, Base64.NO_WRAP) }
-        preferences.edit { putString("api_key", encoded) }
+        preferences.edit {
+            putString(keyName(provider), encoded)
+            if (provider == Provider.GEMINI) remove("api_key")
+        }
     }
 
-    fun removeApiKey() {
-        preferences.edit { remove("api_key") }
+    fun removeApiKey(provider: Provider) {
+        preferences.edit {
+            remove(keyName(provider))
+            if (provider == Provider.GEMINI) remove("api_key")
+        }
     }
+
+    private fun keyName(provider: Provider) = "api_key_${provider.id}"
 
     private fun secretKey(): SecretKey {
         val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }

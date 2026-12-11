@@ -7,13 +7,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import app.lekha.core.gemini.GeminiFailure
-import app.lekha.core.gemini.GeminiResult
+import app.lekha.core.ai.AiFailure
+import app.lekha.core.ai.AiResult
 import app.lekha.core.notes.ActionItem
 import app.lekha.core.notes.NotesParser
 import app.lekha.core.notes.ParseQuality
+import app.lekha.core.notes.PromptPresets
+import app.lekha.core.notes.PromptStyle
+import app.lekha.core.notes.PromptValues
 import app.lekha.core.notes.notesPrompts
 import app.lekha.core.notes.parseDue
+import app.lekha.core.notes.renderInstructions
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -45,6 +49,13 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
 
     var meeting by mutableStateOf<Meeting?>(null)
         private set
+    var styles by mutableStateOf(PromptPresets.all)
+        private set
+    var style by mutableStateOf(PromptPresets.byId(null))
+        private set
+    private var transcript = ""
+
+    /** The text to copy, in parts if the transcript is long. */
     var prompts by mutableStateOf(emptyList<String>())
         private set
     var saved by mutableStateOf<String?>(null)
@@ -73,14 +84,40 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         }
         meeting = next
         viewModelScope.launch {
-            val (transcript, notes) = withContext(Dispatchers.IO) {
+            val loaded = withContext(Dispatchers.IO) {
                 val text = Transcripts.text(getApplication(), recording)
-                (if (text.exists()) text.readText() else "") to database.notes(next.id)
+                Triple(if (text.exists()) text.readText() else "", database.notes(next.id), database.styles())
             }
             if (meeting?.id != next.id) return@launch
-            saved = notes
-            prompts = notesPrompts(next.title, next.date, next.minutes, transcript)
+            transcript = loaded.first
+            saved = loaded.second
+            styles = loaded.third
+            style =
+                styles.firstOrNull { it.id == settings.styleId } ?: styles.first { it.id == PromptPresets.DEFAULT_ID }
+            rebuildPrompts()
         }
+    }
+
+    fun selectStyle(chosen: PromptStyle) {
+        style = chosen
+        settings.styleId = chosen.id
+        rebuildPrompts()
+    }
+
+    private fun instructions(current: Meeting) = renderInstructions(
+        style.instructions,
+        PromptValues(current.title, current.date, current.minutes, settings.myNameList().firstOrNull().orEmpty())
+    )
+
+    private fun rebuildPrompts() {
+        val current = meeting ?: return
+        prompts = notesPrompts(instructions(current), transcript)
+    }
+
+    /** The whole prompt in one piece, for sharing to another app. */
+    fun wholePrompt(): String {
+        val current = meeting ?: return ""
+        return notesPrompts(instructions(current), transcript, Int.MAX_VALUE).single()
     }
 
     /** Read a reply pasted from an assistant. */
@@ -93,25 +130,20 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         if (error == null) review(text, "pasted")
     }
 
-    /** Send the transcript to Gemini. Only ever called from the user's confirmation. */
-    fun generate(transcript: File) {
+    /** Send the transcript to a provider. Only ever called from the user's confirmation. */
+    fun generate(provider: Provider) {
         val current = meeting ?: return
-        if (busy) return
-        val key = settings.apiKey() ?: return
-        val model = settings.model
+        if (busy || !settings.isReady(provider)) return
         busy = true
         error = null
         request = viewModelScope.launch {
             // One request, however long: the paste limit does not apply to the API.
-            val prompt = withContext(Dispatchers.IO) {
-                notesPrompts(current.title, current.date, current.minutes, transcript.readText(), Int.MAX_VALUE)
-            }.single()
-            val result = requestNotes(key, model, prompt)
+            val result = requestNotes(settings, provider, wholePrompt())
             if (meeting?.id != current.id) return@launch
             busy = false
             when (result) {
-                is GeminiResult.Success -> review(result.text, "gemini")
-                is GeminiResult.Failure -> error = NotesError(message(result.reason), result.detail)
+                is AiResult.Success -> review(result.text, provider.id)
+                is AiResult.Failure -> error = NotesError(message(result.reason), result.detail)
             }
         }
     }
@@ -119,6 +151,16 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
     private fun review(text: String, source: String) {
         val current = meeting ?: return
         val notes = NotesParser(settings.myNameList()).parse(text, current.date)
+        if (!style.producesTasks) {
+            // Nothing to check: there are no tasks to add.
+            viewModelScope.launch {
+                withContext(Dispatchers.IO) { database.save(current.id, notes.raw, source, emptyList()) }
+                saved = notes.raw
+                draft = null
+                error = null
+            }
+            return
+        }
         val items = notes.actionItems.map {
             DraftItem(it.task, it.owner.orEmpty(), it.due?.toString() ?: it.dueText.orEmpty(), it.isMine, it.done)
         }
@@ -154,13 +196,15 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun message(reason: GeminiFailure) = when (reason) {
-        GeminiFailure.BAD_KEY -> R.string.gemini_bad_key
-        GeminiFailure.BAD_REQUEST -> R.string.gemini_bad_request
-        GeminiFailure.UNKNOWN_MODEL -> R.string.gemini_unknown_model
-        GeminiFailure.RATE_LIMITED -> R.string.gemini_rate_limited
-        GeminiFailure.SERVER -> R.string.gemini_server
-        GeminiFailure.NETWORK -> R.string.gemini_network
-        GeminiFailure.NO_TEXT -> R.string.gemini_no_text
+    private fun message(reason: AiFailure) = when (reason) {
+        AiFailure.BAD_KEY -> R.string.ai_bad_key
+        AiFailure.BAD_REQUEST -> R.string.ai_bad_request
+        AiFailure.UNKNOWN_MODEL -> R.string.ai_unknown_model
+        AiFailure.RATE_LIMITED -> R.string.ai_rate_limited
+        AiFailure.SERVER -> R.string.ai_server
+        AiFailure.NETWORK -> R.string.ai_network
+        AiFailure.NO_TEXT -> R.string.ai_no_text
+        AiFailure.REFUSED -> R.string.ai_refused
+        AiFailure.BAD_ADDRESS -> R.string.ai_bad_address
     }
 }

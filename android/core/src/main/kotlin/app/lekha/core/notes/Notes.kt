@@ -25,11 +25,16 @@ enum class ParseQuality {
     NONE
 }
 
+/** One heading of the reply and what is under it, other than the action items. */
+data class NotesSection(val title: String, val body: String)
+
 data class ParsedNotes(
     val summary: String,
     val decisions: List<String>,
     val actionItems: List<ActionItem>,
     val openQuestions: List<String>,
+    /** Every other section in the order written, for showing the notes whatever their shape. */
+    val sections: List<NotesSection>,
     val quality: ParseQuality,
     /** The pasted text, stored unchanged so nothing is lost. */
     val raw: String

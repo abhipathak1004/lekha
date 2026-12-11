@@ -117,3 +117,7 @@
 | 2026-12-08 | Follow design rules from nutlope/hallmark, without installing it | It targets web pages, and installing adds scripts and an every-edit hook. Rules used: one primary action, rows with dividers, destructive actions in menus, empty states that say what to do |
 | 2026-12-08 | Database version 2 adds meeting names | Keeps existing notes and tasks |
 | 2026-12-11 | **Proposed, not decided:** more providers, editable prompts, a local Qwen model and ADHD-focused assistant features, in `docs/ASSISTANT_PLAN.md` | Developer request; widens the network rule in CLAUDE.md, so it needs a yes first |
+| 2026-12-11 | **Decided (developer: "Yes, start"):** transcript text may go to any service the user sets up, after confirmation; CLAUDE.md and PRIVACY.md updated | Widens the old "one request to Gemini" rule |
+| 2026-12-11 | Note styles are editable templates; built-ins are stored as overrides, so "Reset" deletes the override | Keeps the shipped defaults in code |
+| 2026-12-11 | Claude and OpenAI-compatible calls use plain HTTPS, like Gemini, not the Anthropic or OpenAI SDKs | No extra libraries on the phone; one small client for all three. The Claude request is the plain Messages API, `anthropic-version: 2023-06-01` |
+| 2026-12-11 | The Gemini and Claude apps are reached through Android's share sheet, not by package name | No guessing package names; works with any chat app |

@@ -9,7 +9,7 @@ The earlier Windows app (`crates/`, `app/`, `spikes/`) is **paused**, not delete
 
 ## Hard constraints (never violate)
 1. **Audio and transcription stay on the phone.** Audio is never sent anywhere.
-2. **One kind of network request only:** transcript text to the Gemini API, when the user has entered their own key and asks for notes. No telemetry, analytics, crash reporting, model downloads or update checks.
+2. **Transcript text leaves the phone only when the user asks, and only to** a service they set up with their own key (Gemini, Claude, or an OpenAI-compatible HTTPS address they enter), or to an app they pick in Android's share sheet. Each API send is confirmed on screen and names the host. No telemetry, analytics, crash reporting, model downloads or update checks.
 3. **API keys** are stored with the Android Keystore, never logged, never committed.
 4. **Never log transcript text.** Logs hold metadata only.
 5. **Public repo hygiene:** no recordings, transcripts, company names, internal URLs or keys in git. Keep the pre-commit hook.

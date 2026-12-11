@@ -4,8 +4,10 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.os.PersistableBundle
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +20,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -64,7 +68,7 @@ fun NotesTab(model: NotesViewModel, recording: File, onSaved: () -> Unit) {
             if (saved != null) {
                 item { SavedNotes(saved, model.meeting?.date) }
                 item { HorizontalDivider() }
-                item { Text(stringResource(R.string.replace_notes), style = MaterialTheme.typography.titleMedium) }
+                item { Text(stringResource(R.string.new_notes), style = MaterialTheme.typography.titleMedium) }
             }
             item { GetNotes(model, recording) }
         } else {
@@ -98,21 +102,16 @@ fun NotesTab(model: NotesViewModel, recording: File, onSaved: () -> Unit) {
 @Composable
 private fun SavedNotes(raw: String, date: LocalDate?) {
     val notes = remember(raw, date) { NotesParser().parse(raw, date ?: LocalDate.now()) }
-    val sections = listOf(
-        R.string.summary to notes.summary.replace("**", ""),
-        R.string.decisions to notes.decisions.joinToString("\n") { "• $it" },
-        R.string.open_questions to notes.openQuestions.joinToString("\n") { "• $it" }
-    ).filter { it.second.isNotBlank() }
 
     SelectionContainer {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (notes.quality != ParseQuality.FORMATTED || sections.isEmpty()) {
+            if (notes.quality != ParseQuality.FORMATTED || notes.sections.isEmpty()) {
                 Text(raw)
             } else {
-                sections.forEach { (title, body) ->
+                notes.sections.forEach { section ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-                        Text(body, style = MaterialTheme.typography.bodyLarge)
+                        Text(section.title, style = MaterialTheme.typography.titleMedium)
+                        Text(section.body, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
@@ -120,65 +119,116 @@ private fun SavedNotes(raw: String, date: LocalDate?) {
     }
 }
 
+/** Which kind of notes to ask for. */
+@Composable
+private fun StylePicker(model: NotesViewModel) {
+    var open by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.style), style = MaterialTheme.typography.labelMedium)
+        Box {
+            OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(model.style.name, modifier = Modifier.weight(1f))
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                model.styles.forEach { style ->
+                    DropdownMenuItem(
+                        text = { Text(style.name) },
+                        onClick = {
+                            open = false
+                            model.selectStyle(style)
+                        }
+                    )
+                }
+            }
+        }
+        Secondary(stringResource(if (model.style.producesTasks) R.string.style_tasks else R.string.style_no_tasks))
+    }
+}
+
 /**
- * The two routes. There is one filled button: Gemini when a key is saved,
- * otherwise the first step of copy and paste.
+ * The ways to get notes. The first available is the filled button; the others are
+ * outlined, so there is one clear next step.
  */
 @Composable
 private fun GetNotes(model: NotesViewModel, recording: File) {
     val context = LocalContext.current
     val settings = remember { Settings(context) }
-    val ready = remember { settings.hasApiKey }
-    var confirm by rememberSaveable { mutableStateOf(false) }
+    val ready = remember { settings.readyProviders() }
+    val main = remember { settings.defaultProvider() }
+    var confirm by rememberSaveable { mutableStateOf<String?>(null) }
+    var shareFailed by remember { mutableStateOf(false) }
     val parts = model.prompts
+    val full = Modifier.fillMaxWidth()
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (ready) {
-            if (model.busy) {
-                Text(stringResource(R.string.gemini_waiting))
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            } else {
-                Button(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.generate))
+        StylePicker(model)
+
+        if (model.busy) {
+            Text(stringResource(R.string.ai_waiting))
+            LinearProgressIndicator(full)
+        } else {
+            ready.sortedBy { it != main }.forEach { provider ->
+                val onClick = { confirm = provider.id }
+                val label = stringResource(R.string.create_with, provider.label)
+                if (provider == main) {
+                    Button(onClick = onClick, modifier = full) { Text(label) }
+                } else {
+                    OutlinedButton(onClick = onClick, modifier = full) { Text(label) }
                 }
-                Secondary(stringResource(R.string.generate_with, settings.model))
+                if (provider == main) Secondary(stringResource(R.string.model_line, settings.model(provider)))
             }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            if (ready.isEmpty()) Secondary(stringResource(R.string.ai_no_key))
         }
-        Text(stringResource(R.string.copy_paste_title), style = MaterialTheme.typography.titleSmall)
-        Secondary(stringResource(R.string.copy_paste_hint))
+
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        Text(stringResource(R.string.use_an_app), style = MaterialTheme.typography.titleSmall)
+        Secondary(stringResource(R.string.use_an_app_hint))
+        val share = {
+            shareFailed = !shareText(context, model.wholePrompt())
+        }
+        if (ready.isEmpty()) {
+            Button(onClick = share, modifier = full) { Text(stringResource(R.string.send_to_app)) }
+        } else {
+            OutlinedButton(onClick = share, modifier = full) { Text(stringResource(R.string.send_to_app)) }
+        }
+        if (shareFailed) Warning(stringResource(R.string.share_failed))
         parts.forEachIndexed { index, part ->
             val label = if (parts.size == 1) {
                 stringResource(R.string.copy_prompt)
             } else {
                 stringResource(R.string.copy_part, index + 1, parts.size)
             }
-            val full = Modifier.fillMaxWidth()
-            if (ready) {
-                OutlinedButton(onClick = { copyPrompt(context, part) }, modifier = full) { Text(label) }
-            } else {
-                Button(onClick = { copyPrompt(context, part) }, modifier = full) { Text(label) }
-            }
+            OutlinedButton(onClick = { copyPrompt(context, part) }, modifier = full) { Text(label) }
         }
-        OutlinedButton(onClick = { model.paste(clipboardText(context)) }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { model.paste(clipboardText(context)) }, modifier = full) {
             Text(stringResource(R.string.paste_reply))
         }
-        if (!ready) Secondary(stringResource(R.string.gemini_no_key))
     }
 
-    if (confirm) {
+    confirm?.let { id ->
+        val provider = Provider.entries.first { it.id == id }
         // Every send is confirmed: this is the one time text leaves the phone.
         Confirm(
             title = stringResource(R.string.send_title),
-            body = stringResource(R.string.send_body, settings.model),
+            body = stringResource(R.string.send_body, settings.host(provider), settings.model(provider)),
             confirm = stringResource(R.string.send),
-            onDismiss = { confirm = false },
+            onDismiss = { confirm = null },
             onConfirm = {
-                confirm = false
-                model.generate(Transcripts.text(context, recording))
+                confirm = null
+                model.generate(provider)
             }
         )
     }
+}
+
+/** Offer the text to any app that takes shared text, such as the Gemini or Claude app. */
+private fun shareText(context: Context, text: String): Boolean = try {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    context.startActivity(Intent.createChooser(send, context.getString(R.string.send_to_app)))
+    true
+} catch (_: RuntimeException) {
+    // Too much text for one hand-over, or no app to take it.
+    false
 }
 
 @Composable

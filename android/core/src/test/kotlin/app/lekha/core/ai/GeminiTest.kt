@@ -1,4 +1,4 @@
-package app.lekha.core.gemini
+package app.lekha.core.ai
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,19 +32,19 @@ class GeminiTest {
                 {"type": "text", "text": "LEKHA-NOTES v1\n"}, {"type": "text", "text": "## Summary"}]}
             ]}
         """
-        assertEquals(GeminiResult.Success("LEKHA-NOTES v1\n## Summary"), Gemini.parseResponse(200, body))
+        assertEquals(AiResult.Success("LEKHA-NOTES v1\n## Summary"), Gemini.parseResponse(200, body))
     }
 
     @Test
     fun reportsFailures() {
-        fun reason(status: Int, body: String) = (Gemini.parseResponse(status, body) as GeminiResult.Failure).reason
-        assertEquals(GeminiFailure.BAD_KEY, reason(401, """{"error": {"code": "authentication", "message": "no"}}"""))
-        assertEquals(GeminiFailure.BAD_KEY, reason(400, """{"error": {"message": "API key not valid."}}"""))
-        assertEquals(GeminiFailure.UNKNOWN_MODEL, reason(404, "not json"))
-        assertEquals(GeminiFailure.RATE_LIMITED, reason(429, "{}"))
-        assertEquals(GeminiFailure.SERVER, reason(503, ""))
-        assertEquals(GeminiFailure.BAD_REQUEST, reason(400, "{}"))
-        assertEquals(GeminiFailure.NO_TEXT, reason(200, """{"steps": []}"""))
-        assertEquals(GeminiFailure.NO_TEXT, reason(200, "<html>"))
+        fun reason(status: Int, body: String) = (Gemini.parseResponse(status, body) as AiResult.Failure).reason
+        assertEquals(AiFailure.BAD_KEY, reason(401, """{"error": {"code": "authentication", "message": "no"}}"""))
+        assertEquals(AiFailure.BAD_KEY, reason(400, """{"error": {"message": "API key not valid."}}"""))
+        assertEquals(AiFailure.UNKNOWN_MODEL, reason(404, "not json"))
+        assertEquals(AiFailure.RATE_LIMITED, reason(429, "{}"))
+        assertEquals(AiFailure.SERVER, reason(503, ""))
+        assertEquals(AiFailure.BAD_REQUEST, reason(400, "{}"))
+        assertEquals(AiFailure.NO_TEXT, reason(200, """{"steps": []}"""))
+        assertEquals(AiFailure.NO_TEXT, reason(200, "<html>"))
     }
 }

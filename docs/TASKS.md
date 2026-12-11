@@ -31,6 +31,13 @@ Items marked 📱 can only be verified on the OnePlus 11.
   - The five items above are built and the app launches on the phone; the flows have not been used yet.
 - [ ] Reminders
 
+## B1: Styles and providers
+- [ ] 📱 Editable note styles, with built-in presets including "What was discussed" (no tasks)
+- [ ] 📱 Claude API and OpenAI-compatible providers, a main service, a confirmation naming the host
+- [ ] 📱 "Send to an app…" (Android share sheet) for the Gemini and Claude apps
+  - Built; the three providers and the share sheet have not been tried with real keys or apps.
+- [ ] Then B2 (Today, reminders, quick capture) and B3 (diary, ask my meetings); B4 local model spike. See `ASSISTANT_PLAN.md`.
+
 ## Interface
 - [ ] 📱 "Recorder first" layout: record button and recent meetings, full-screen meeting page, bottom navigation, meeting names
   - Reviewed from screenshots on the phone. Fixed: Notes tab order and button weights, transcript spacing, to-do entry and dates.

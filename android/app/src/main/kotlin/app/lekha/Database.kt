@@ -8,6 +8,8 @@ import android.database.sqlite.SQLiteOpenHelper
 import androidx.core.database.sqlite.transaction
 import app.lekha.core.notes.ActionItem
 import app.lekha.core.notes.Change
+import app.lekha.core.notes.PromptPresets
+import app.lekha.core.notes.PromptStyle
 import app.lekha.core.notes.Task
 import app.lekha.core.notes.mergeReviewed
 import app.lekha.core.notes.normalizeTask
@@ -18,7 +20,7 @@ import java.time.LocalDateTime
  * Notes and to-dos. A meeting is identified by its recording's name; deleting the
  * recording keeps its notes and tasks.
  */
-class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 2) {
+class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE notes (
@@ -41,11 +43,47 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
         )
         db.execSQL("CREATE INDEX tasks_meeting ON tasks(meeting_id)")
         createTitles(db)
+        createStyles(db)
     }
 
     // Version 2 added meeting names. Existing notes and tasks are kept.
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createTitles(db)
+        if (oldVersion < 3) createStyles(db)
+    }
+
+    private fun createStyles(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE styles (
+                 id           TEXT PRIMARY KEY,
+                 name         TEXT NOT NULL,
+                 instructions TEXT NOT NULL,
+                 makes_tasks  INTEGER NOT NULL)"""
+        )
+    }
+
+    /** The built-in styles, with the user's edits applied, then the user's own. */
+    fun styles(): List<PromptStyle> {
+        val stored = query("SELECT id, name, instructions, makes_tasks FROM styles ORDER BY rowid", emptyArray()) {
+            PromptStyle(it.getString(0), it.getString(1), it.getString(2), it.getInt(3) != 0)
+        }.associateBy { it.id }
+        val builtIn = PromptPresets.all.map { preset -> stored[preset.id]?.copy(builtIn = true) ?: preset }
+        return builtIn + stored.values.filter { it.id !in PromptPresets.all.map(PromptStyle::id) }
+    }
+
+    fun saveStyle(style: PromptStyle) {
+        val row = ContentValues().apply {
+            put("id", style.id)
+            put("name", style.name.trim())
+            put("instructions", style.instructions.trim())
+            put("makes_tasks", if (style.producesTasks) 1 else 0)
+        }
+        writableDatabase.insertWithOnConflict("styles", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    /** Deletes your own style, or puts a built-in one back to how it came. */
+    fun deleteStyle(id: String) {
+        writableDatabase.delete("styles", "id = ?", arrayOf(id))
     }
 
     private fun createTitles(db: SQLiteDatabase) {

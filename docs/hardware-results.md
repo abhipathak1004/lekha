@@ -82,6 +82,17 @@ as in the first run.
 
 Notes are now reached from a meeting's **Notes** tab.
 
+### Styles and providers
+| Step | Expected | Result |
+|---|---|---|
+| Settings: open "Notes styles", edit one, save, then Reset | Edit kept; Reset restores the original | |
+| Settings: New style, write instructions, save | Appears in the style list on a meeting's Notes tab | |
+| Notes tab, style "What was discussed", paste a reply | Saved straight away, shown as sections, no review step, no tasks | |
+| Settings: add a Claude key and model, then "Create notes with Claude" | Confirmation names api.anthropic.com; notes appear | |
+| Settings: add an OpenAI-compatible address, key and model | Confirmation names your host; an `http://` address is refused | |
+| With two services ready, set the main one | The main one gets the filled button | |
+| "Send to an app…" then pick the Gemini or Claude app | The prompt arrives in a new chat; copy its reply, "Paste the reply" | |
+
 ### Notes and to-dos
 | Step | Expected | Result |
 |---|---|---|

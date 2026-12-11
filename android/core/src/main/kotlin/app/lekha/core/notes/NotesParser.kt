@@ -31,6 +31,17 @@ private val NO_OWNER = setOf("", "unknown", "none", "n/a", "-", "<name, or me>")
 
 private enum class Section { SUMMARY, DECISIONS, ACTIONS, QUESTIONS, OTHER }
 
+private data class Heading(val section: Section, val title: String)
+
+private val LEADING_BULLET = Regex("""^(\s*)[-*+]\s+""")
+
+/** Lines as plain text: bullets become dots, blank edges go. */
+private fun bodyText(lines: List<String>): String = lines
+    .map { it.trimEnd().replace(LEADING_BULLET, "$1• ").replace("**", "") }
+    .dropWhile { it.isBlank() }
+    .dropLastWhile { it.isBlank() }
+    .joinToString("\n")
+
 /**
  * Reads a `LEKHA-NOTES v1` reply, pasted by the user or returned by the API, and
  * copes with replies that drift from the format. See `docs/copilot-format.md`.
@@ -55,49 +66,56 @@ class NotesParser(myNames: Collection<String> = emptyList()) {
      * section. Unknown bold labels and sub-headings, such as "**For Asha:**"
      * inside the action items, are not new sections.
      */
-    private fun heading(line: String): Section? {
+    private fun heading(line: String): Heading? {
         val title = listOf(MARKDOWN_HEADING, BOLD_HEADING, PLAIN_HEADING)
             .firstNotNullOfOrNull { it.find(line) }
-            ?.groupValues?.get(1)?.lowercase()
+            ?.groupValues?.get(1)?.replace("**", "")?.trim()?.trimEnd(':')?.trim()
             ?: return null
-        return when {
-            "action" in title -> Section.ACTIONS
-            "decision" in title -> Section.DECISIONS
-            "question" in title -> Section.QUESTIONS
-            "summary" in title -> Section.SUMMARY
+        val lower = title.lowercase()
+        val section = when {
+            "action" in lower -> Section.ACTIONS
+            "decision" in lower -> Section.DECISIONS
+            "question" in lower -> Section.QUESTIONS
+            "summary" in lower -> Section.SUMMARY
             TOP_HEADING.containsMatchIn(line) -> Section.OTHER
-            else -> null
+            else -> return null
         }
+        return Heading(section, title)
     }
 
-    /** `null` if none of the expected headings is present. */
+    /** `null` if the reply has no headings at all. */
     private fun parseSections(lines: List<String>, meetingDate: LocalDate, raw: String): ParsedNotes? {
         val bodies = Section.entries.associateWith { mutableListOf<String>() }
-        var current: Section? = null
-        var recognised = false
+        val written = mutableListOf<Pair<Heading, MutableList<String>>>()
         for (line in lines) {
             val next = heading(line)
             if (next != null) {
-                current = next
-                recognised = recognised || next != Section.OTHER
-            } else {
-                current?.let { bodies.getValue(it).add(line) }
+                written.add(next to mutableListOf())
+            } else if (written.isNotEmpty()) {
+                val (current, own) = written.last()
+                bodies.getValue(current.section).add(line)
+                own.add(line)
             }
         }
-        if (!recognised) return null
+        if (written.isEmpty()) return null
 
+        val sections = written
+            .filter { (heading, _) -> heading.section != Section.ACTIONS }
+            .map { (heading, own) -> NotesSection(heading.title, bodyText(own)) }
+            .filterNot { section -> section.body.lines().all { saysNothing(it.trim().removePrefix("•").trim()) } }
         return ParsedNotes(
             summary = bodies.getValue(Section.SUMMARY).joinToString("\n").trim(),
             decisions = bullets(bodies.getValue(Section.DECISIONS)),
             actionItems = bodies.getValue(Section.ACTIONS).mapNotNull { item(it, meetingDate) },
             openQuestions = bullets(bodies.getValue(Section.QUESTIONS)),
+            sections = sections,
             quality = ParseQuality.FORMATTED,
             raw = raw
         )
     }
 
     private fun parseLoosely(lines: List<String>, meetingDate: LocalDate, raw: String): ParsedNotes {
-        val start = lines.indexOfFirst { heading(it) == Section.ACTIONS }
+        val start = lines.indexOfFirst { heading(it)?.section == Section.ACTIONS }
         val candidates = if (start >= 0) {
             lines.drop(start + 1).takeWhile { heading(it) == null }
         } else {
@@ -109,6 +127,7 @@ class NotesParser(myNames: Collection<String> = emptyList()) {
             decisions = emptyList(),
             actionItems = items,
             openQuestions = emptyList(),
+            sections = emptyList(),
             quality = if (items.isEmpty()) ParseQuality.NONE else ParseQuality.LOOSE,
             raw = raw
         )

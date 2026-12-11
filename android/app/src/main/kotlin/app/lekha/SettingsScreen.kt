@@ -1,5 +1,6 @@
 package app.lekha
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,36 +12,57 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.lekha.core.gemini.Gemini
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import app.lekha.core.ai.OpenAiCompatible
+import app.lekha.core.notes.PromptPresets
+import app.lekha.core.notes.PromptStyle
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen() {
     val context = LocalContext.current
     val settings = remember { Settings(context) }
+    val database = remember { Database.get(context) }
     var names by rememberSaveable { mutableStateOf(settings.myNames) }
-    var model by rememberSaveable { mutableStateOf(settings.model) }
-    // Not "saveable": the key must not end up in the saved instance state.
-    val key = remember { TextFieldState() }
-    var hasKey by remember { mutableStateOf(settings.hasApiKey) }
+    // Bumped when a key or choice changes, to redraw what depends on it.
+    var revision by remember { mutableIntStateOf(0) }
+    var styles by remember { mutableStateOf(emptyList<PromptStyle>()) }
+    var editing by remember { mutableStateOf<PromptStyle?>(null) }
+
+    suspend fun loadStyles() {
+        styles = withContext(Dispatchers.IO) { database.styles() }
+    }
+    LaunchedEffect(Unit) { loadStyles() }
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(stringResource(R.string.tab_settings), style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(
@@ -54,42 +76,230 @@ fun SettingsScreen() {
             modifier = Modifier.fillMaxWidth()
         )
 
-        Text(stringResource(R.string.gemini_title), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.gemini_terms), style = MaterialTheme.typography.bodySmall)
+        HorizontalDivider()
+        Text(stringResource(R.string.styles_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.styles_hint), style = MaterialTheme.typography.bodySmall)
+        styles.forEach { style ->
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { editing = style }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(style.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(if (style.producesTasks) R.string.style_tasks else R.string.style_no_tasks),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(stringResource(R.string.edit), color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        OutlinedButton(
+            onClick = {
+                editing = PromptStyle("custom-${UUID.randomUUID()}", "", "", producesTasks = false)
+            }
+        ) { Text(stringResource(R.string.new_style)) }
+
+        HorizontalDivider()
+        Text(stringResource(R.string.services_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.services_hint), style = MaterialTheme.typography.bodySmall)
+        Provider.entries.forEach { provider ->
+            ProviderSection(settings, provider, revision) { revision++ }
+        }
+        DefaultProvider(settings, revision) { revision++ }
+    }
+
+    editing?.let { style ->
+        StyleEditor(
+            style = style,
+            isNew = styles.none { it.id == style.id },
+            onClose = { editing = null },
+            onSave = {
+                database.saveStyle(it)
+                editing = null
+            },
+            onRemove = {
+                database.deleteStyle(style.id)
+                editing = null
+            }
+        )
+    }
+    LaunchedEffect(editing) { if (editing == null) loadStyles() }
+}
+
+@Composable
+private fun ProviderSection(settings: Settings, provider: Provider, revision: Int, onChanged: () -> Unit) {
+    var model by rememberSaveable(provider.id) { mutableStateOf(settings.model(provider)) }
+    var address by rememberSaveable(provider.id) { mutableStateOf(settings.openAiAddress) }
+    // Not "saveable": a key must not end up in the saved instance state.
+    val key = remember(provider.id) { TextFieldState() }
+    val hasKey = remember(revision) { settings.hasApiKey(provider) }
+    val ready = remember(revision) { settings.isReady(provider) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(provider.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(
+                stringResource(
+                    when {
+                        ready -> R.string.provider_ready
+                        hasKey -> R.string.provider_check
+                        else -> R.string.provider_off
+                    }
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(stringResource(terms(provider)), style = MaterialTheme.typography.bodySmall)
+        if (provider == Provider.OPENAI) {
+            OutlinedTextField(
+                value = address,
+                onValueChange = {
+                    address = it
+                    if (OpenAiCompatible.endpoint(it) != null) settings.openAiAddress = it
+                    onChanged()
+                },
+                label = { Text(stringResource(R.string.address)) },
+                supportingText = { Text(stringResource(R.string.address_hint)) },
+                isError = OpenAiCompatible.endpoint(address) == null,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         OutlinedTextField(
             value = model,
             onValueChange = {
                 model = it
-                if (Gemini.isValidModel(it.trim())) settings.model = it
+                if (settings.isValidModel(provider, it)) settings.setModel(provider, it)
+                onChanged()
             },
             label = { Text(stringResource(R.string.model_name)) },
-            isError = !Gemini.isValidModel(model.trim()),
+            isError = !settings.isValidModel(provider, model),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
-        Text(stringResource(if (hasKey) R.string.key_saved else R.string.key_none))
         OutlinedSecureTextField(
             state = key,
-            label = { Text(stringResource(R.string.api_key)) },
+            label = { Text(stringResource(if (hasKey) R.string.api_key_replace else R.string.api_key)) },
             modifier = Modifier.fillMaxWidth()
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(
                 enabled = key.text.isNotBlank(),
                 onClick = {
-                    settings.saveApiKey(key.text.toString())
+                    settings.saveApiKey(provider, key.text.toString())
                     key.clearText()
-                    hasKey = settings.hasApiKey
+                    onChanged()
                 }
             ) { Text(stringResource(R.string.save_key)) }
             if (hasKey) {
                 TextButton(
                     onClick = {
-                        settings.removeApiKey()
-                        hasKey = false
+                        settings.removeApiKey(provider)
+                        onChanged()
                     }
                 ) { Text(stringResource(R.string.remove_key)) }
             }
         }
+        HorizontalDivider()
     }
 }
+
+private fun terms(provider: Provider) = when (provider) {
+    Provider.GEMINI -> R.string.terms_gemini
+    Provider.CLAUDE -> R.string.terms_claude
+    Provider.OPENAI -> R.string.terms_openai
+}
+
+/** Which service the main button uses, once more than one is ready. */
+@Composable
+private fun DefaultProvider(settings: Settings, revision: Int, onChanged: () -> Unit) {
+    val ready = remember(revision) { settings.readyProviders() }
+    if (ready.size < 2) return
+    val current = remember(revision) { settings.defaultProvider() }
+    Column {
+        Text(stringResource(R.string.default_service), style = MaterialTheme.typography.titleSmall)
+        ready.forEach { provider ->
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable {
+                    settings.chosenProvider = provider
+                    onChanged()
+                },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = provider == current, onClick = null, modifier = Modifier.padding(12.dp))
+                Text(provider.label)
+            }
+        }
+    }
+}
+
+/** Edit a note style: its name, its instructions and whether it makes tasks. */
+@Composable
+private fun StyleEditor(
+    style: PromptStyle,
+    isNew: Boolean,
+    onClose: () -> Unit,
+    onSave: (PromptStyle) -> Unit,
+    onRemove: () -> Unit
+) {
+    var name by rememberSaveable(style.id) { mutableStateOf(style.name) }
+    var text by rememberSaveable(style.id) { mutableStateOf(style.instructions) }
+    var tasks by rememberSaveable(style.id) { mutableStateOf(style.producesTasks) }
+    val stored = remember(style.id) { !isNew }
+    val canSave = name.isNotBlank() && text.isNotBlank()
+
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    stringResource(if (isNew) R.string.new_style else R.string.edit_style),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.style_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Switch(checked = tasks, onCheckedChange = { tasks = it })
+                    Text(stringResource(R.string.style_makes_tasks), modifier = Modifier.weight(1f))
+                }
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text(stringResource(R.string.instructions)) },
+                    supportingText = { Text(stringResource(R.string.instructions_hint)) },
+                    minLines = 12,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(
+                        enabled = canSave,
+                        onClick = { onSave(style.copy(name = name, instructions = text, producesTasks = tasks)) }
+                    ) { Text(stringResource(R.string.save)) }
+                    TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) }
+                    // A built-in style goes back to how it came; your own is removed.
+                    if (stored && (!style.builtIn || style.isEdited())) {
+                        TextButton(onClick = onRemove) {
+                            Text(stringResource(if (style.builtIn) R.string.reset_style else R.string.delete))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** True if this built-in style differs from how the app ships it. */
+private fun PromptStyle.isEdited(): Boolean = PromptPresets.all.firstOrNull { it.id == id }?.let { it != this } == true

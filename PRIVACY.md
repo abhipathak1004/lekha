@@ -5,12 +5,16 @@ This describes the Android app, which is still being built.
 - **Audio stays on your phone** and is never uploaded. For now recordings are
   kept until you delete them.
 - **Transcription runs on the phone.**
-- **One optional network use:** if you enter your own Gemini API key, the
-  transcript text of a meeting is sent to Google when you ask for notes and
-  confirm. Lekha asks Google not to store the request. Google's
+- **Optional network use:** if you enter your own key for Gemini, Claude or an
+  OpenAI-compatible service, the transcript text of a meeting is sent to that
+  service when you ask for notes and confirm. Each time, Lekha names the host that
+  will receive it. Lekha asks Gemini not to store the request. For the others, the
+  service's own terms apply: read them before sending anything confidential.
+- **Sending to an app** (Gemini, Claude, any chat app) hands the text to the app
+  you choose in Android's share sheet. What it does with it is up to that app. Google's
   terms for your key apply; on unpaid quota Google may use that text to improve
   its products, and people may review it.
-- **Without a key** Lekha sends nothing. Text leaves only when you copy it and
+- **Without a key** Lekha sends nothing by itself. Text leaves only when you copy it and
   paste it somewhere yourself.
 - **Copy and paste** puts the transcript on the clipboard, marked as sensitive.
 - The API key is encrypted with the Android Keystore. Nothing is backed up.

@@ -104,7 +104,11 @@ class NotesParserTest {
 
     @Test
     fun treatsPlaceholdersAndEmptyListsAsEmpty() {
-        val prompt = notesPrompts("t", meeting, 5, "hello").single()
+        val instructions = renderInstructions(
+            PromptPresets.byId(PromptPresets.DEFAULT_ID).instructions,
+            PromptValues("t", meeting, 5, "Me")
+        )
+        val prompt = notesPrompts(instructions, "hello").single()
         assertTrue(parse(prompt).actionItems.isEmpty(), "pasting the prompt back adds nothing")
         val notes = parse("LEKHA-NOTES v1\n## Decisions\n- None.\n## Action Items\n- ...")
         assertTrue(notes.decisions.isEmpty() && notes.actionItems.isEmpty())

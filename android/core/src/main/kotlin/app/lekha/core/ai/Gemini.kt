@@ -1,28 +1,9 @@
-package app.lekha.core.gemini
+package app.lekha.core.ai
 
-import org.json.JSONException
 import org.json.JSONObject
 
-/** Why a request for notes did not produce any. */
-enum class GeminiFailure {
-    BAD_KEY,
-    BAD_REQUEST,
-    UNKNOWN_MODEL,
-    RATE_LIMITED,
-    SERVER,
-    NETWORK,
-    NO_TEXT
-}
-
-sealed interface GeminiResult {
-    data class Success(val text: String) : GeminiResult
-
-    /** [detail] is Google's own message, for showing to the user. Never log it. */
-    data class Failure(val reason: GeminiFailure, val detail: String = "") : GeminiResult
-}
-
 /**
- * The Gemini Interactions API, the one request this app makes over the network.
+ * The Gemini Interactions API.
  *
  * `store` is always false: the API otherwise keeps requests and responses on
  * Google's side.
@@ -42,26 +23,14 @@ object Gemini {
         .put("store", false)
         .toString()
 
-    fun parseResponse(status: Int, body: String): GeminiResult {
-        val json = try {
-            JSONObject(body)
-        } catch (_: JSONException) {
-            null
-        }
+    fun parseResponse(status: Int, body: String): AiResult {
+        val json = jsonOrNull(body)
         if (status !in 200..299) {
             val detail = json?.optJSONObject("error")?.optString("message").orEmpty()
-            return GeminiResult.Failure(reason(status, detail), detail)
+            return AiResult.Failure(failureFor(status, detail), detail)
         }
         val text = json?.let(::outputText).orEmpty().trim()
-        return if (text.isEmpty()) GeminiResult.Failure(GeminiFailure.NO_TEXT) else GeminiResult.Success(text)
-    }
-
-    private fun reason(status: Int, detail: String) = when {
-        status == 401 || status == 403 || "API key" in detail -> GeminiFailure.BAD_KEY
-        status == 404 -> GeminiFailure.UNKNOWN_MODEL
-        status == 429 -> GeminiFailure.RATE_LIMITED
-        status >= 500 -> GeminiFailure.SERVER
-        else -> GeminiFailure.BAD_REQUEST
+        return if (text.isEmpty()) AiResult.Failure(AiFailure.NO_TEXT) else AiResult.Success(text)
     }
 
     /** The text of every `model_output` step. */

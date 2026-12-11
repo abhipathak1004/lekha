@@ -6,35 +6,11 @@ import java.time.LocalDate
 const val DEFAULT_PART_CHARS = 12_000
 
 /**
- * The text sent to an assistant, either by copy and paste or through the API.
- * A long transcript comes back as several parts, to be sent in order.
+ * The text sent to an assistant, either by copy and paste or through an API.
+ * [instructions] come from a [PromptStyle] through [renderInstructions]. A long
+ * transcript comes back as several parts, to be sent in order.
  */
-fun notesPrompts(
-    title: String,
-    date: LocalDate,
-    durationMinutes: Long,
-    transcript: String,
-    partChars: Int = DEFAULT_PART_CHARS
-): List<String> {
-    val instructions = """
-        You are my meeting-notes assistant. Meeting: "$title" on $date, $durationMinutes minutes.
-        The transcript comes from one microphone and has no speaker labels. It may be in
-        Hindi, English or Hinglish. Write the notes in English.
-
-        Reply EXACTLY in this format:
-        LEKHA-NOTES v1
-        ## Summary
-        (5 lines max)
-        ## Decisions
-        - ...
-        ## Action Items
-        - [ ] <task> | owner: <name, or Me> | due: <YYYY-MM-DD or none>
-        ## Open Questions
-        - ...
-        Do not invent facts. Name an owner only if the transcript makes it clear.
-        If an owner or date isn't stated, write "unknown" / "none".
-    """.trimIndent()
-
+fun notesPrompts(instructions: String, transcript: String, partChars: Int = DEFAULT_PART_CHARS): List<String> {
     val chunks = split(transcript.trim(), partChars)
     if (chunks.size == 1) return listOf("$instructions\n--- TRANSCRIPT ---\n${chunks[0]}\n--- END ---")
 
