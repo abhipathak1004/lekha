@@ -36,7 +36,16 @@ Items marked 📱 can only be verified on the OnePlus 11.
 - [ ] 📱 Claude API and OpenAI-compatible providers, a main service, a confirmation naming the host
 - [ ] 📱 "Send to an app…" (Android share sheet) for the Gemini and Claude apps
   - Built; the three providers and the share sheet have not been tried with real keys or apps.
-- [ ] Then B2 (Today, reminders, quick capture) and B3 (diary, ask my meetings); B4 local model spike. See `ASSISTANT_PLAN.md`.
+- [ ] Then B3 (diary, ask my meetings); B4 local model spike. See `ASSISTANT_PLAN.md`.
+
+## B2: Today and reminders
+- [ ] 📱 Today tab: up to three picks, "needs a decision" list (do today, tomorrow, let go with undo), waiting-on-others with a copyable nudge
+- [ ] 📱 Reminders: morning plan and evening check (times in Settings), per-task reminders, Done / In 1 hour / Tomorrow on the notification, restored after a restart
+- [ ] 📱 Focus for 25 minutes (a reminder when it ends)
+- [ ] 📱 Mark this moment while recording (button and notification action); marks shown in the transcript and passed to the assistant
+- [ ] 📱 Launcher shortcuts (Record, Add a task) and sharing text from any app to make a task
+  - All built and passing tests for the logic; nothing here has run on the phone yet.
+- [ ] Not built: home-screen widget and quick-settings tile for recording; AI-suggested first step for a task
 
 ## Interface
 - [ ] 📱 "Recorder first" layout: record button and recent meetings, full-screen meeting page, bottom navigation, meeting names

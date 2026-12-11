@@ -8,8 +8,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -39,18 +41,26 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.io.File
 
+/** What the app was asked to do when it was opened, until the screen has done it. */
+data class Launch(
+    val page: String? = null,
+    val record: Boolean = false,
+    /** Text another app shared with Lekha. Only ever offered as a task for the user to confirm. */
+    val sharedText: String? = null
+)
+
 class MainActivity : ComponentActivity() {
-    /** Where a notification asked the app to open, until the screen has used it. */
-    private var requestedPage by mutableStateOf<String?>(null)
+    private var launch by mutableStateOf(Launch())
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        requestedPage = intent.getStringExtra(EXTRA_PAGE)
+        launch = launchFrom(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedPage = intent.getStringExtra(EXTRA_PAGE)
+        // A rotation or a return from the background must not repeat the request.
+        if (savedInstanceState == null) launch = launchFrom(intent)
         enableEdgeToEdge()
         if (savedInstanceState == null) Recordings.repair(this, RecordingService.status.value.file)
         setContent {
@@ -58,9 +68,28 @@ class MainActivity : ComponentActivity() {
             val colors =
                 if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             MaterialTheme(colorScheme = colors) {
-                LekhaApp(requestedPage, onPageShown = { requestedPage = null })
+                LekhaApp(launch, onHandled = { launch = Launch() })
             }
         }
+    }
+
+    private fun launchFrom(intent: Intent): Launch = when (intent.action) {
+        ACTION_RECORD -> Launch(page = "record", record = true)
+
+        ACTION_ADD_TASK -> Launch(page = "today")
+
+        Intent.ACTION_SEND -> Launch(
+            page = "today",
+            sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.take(MAX_SHARED)?.takeIf { it.isNotEmpty() }
+        )
+
+        else -> Launch(page = intent.getStringExtra(EXTRA_PAGE))
+    }
+
+    private companion object {
+        const val ACTION_RECORD = "app.lekha.RECORD"
+        const val ACTION_ADD_TASK = "app.lekha.ADD_TASK"
+        const val MAX_SHARED = 500
     }
 }
 
@@ -72,15 +101,24 @@ private enum class Page(val title: Int, val icon: Int) {
 }
 
 @Composable
-private fun LekhaApp(requestedPage: String?, onPageShown: () -> Unit) {
+private fun LekhaApp(launch: Launch, onHandled: () -> Unit) {
     var page by rememberSaveable { mutableStateOf(Page.RECORD) }
-    LaunchedEffect(requestedPage) {
-        if (requestedPage == "today") page = Page.TODAY
-        if (requestedPage != null) onPageShown()
-    }
+    var autoStart by remember { mutableStateOf(false) }
     // The open meeting. Saved, because the user leaves the app to paste into an
     // assistant and it may be closed meanwhile.
     var openPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var shared by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(launch) {
+        when (launch.page) {
+            "today" -> page = Page.TODAY
+            "record" -> page = Page.RECORD
+        }
+        // Whatever was open gives way to what was asked for.
+        if (launch.page != null) openPath = null
+        if (launch.record) autoStart = true
+        launch.sharedText?.let { shared = it }
+        onHandled()
+    }
     var openTab by rememberSaveable { mutableStateOf(MeetingTab.TRANSCRIPT) }
 
     val library: LibraryViewModel = viewModel()
@@ -102,6 +140,16 @@ private fun LekhaApp(requestedPage: String?, onPageShown: () -> Unit) {
     BackHandler(enabled = openPath != null) { openPath = null }
 
     val snackbar = remember { SnackbarHostState() }
+    shared?.let { text ->
+        SharedTaskDialog(
+            initial = text,
+            onDismiss = { shared = null },
+            onAdd = { task, today ->
+                if (today) tasks.addForToday(task) else tasks.add(task)
+                shared = null
+            }
+        )
+    }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
@@ -133,6 +181,8 @@ private fun LekhaApp(requestedPage: String?, onPageShown: () -> Unit) {
 
                 page == Page.RECORD -> RecordScreen(
                     meetings = library.meetings,
+                    autoStart = autoStart,
+                    onAutoStartHandled = { autoStart = false },
                     onOpen = { file, tab ->
                         openTab = tab
                         openPath = file.path
@@ -147,6 +197,37 @@ private fun LekhaApp(requestedPage: String?, onPageShown: () -> Unit) {
             }
         }
     }
+}
+
+/** Text from another app, offered as a task. Nothing is added until the user says so. */
+@Composable
+private fun SharedTaskDialog(initial: String, onAdd: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable(initial) { mutableStateOf(initial) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.add_shared_title)) },
+        text = {
+            androidx.compose.material3.OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text(stringResource(R.string.new_task)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(enabled = text.isNotBlank(), onClick = { onAdd(text, true) }) {
+                Text(stringResource(R.string.add_to_today))
+            }
+        },
+        dismissButton = {
+            Row {
+                androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                androidx.compose.material3.TextButton(enabled = text.isNotBlank(), onClick = { onAdd(text, false) }) {
+                    Text(stringResource(R.string.add_to_list))
+                }
+            }
+        }
+    )
 }
 
 /**

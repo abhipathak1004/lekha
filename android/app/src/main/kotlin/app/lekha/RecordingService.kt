@@ -24,6 +24,8 @@ data class RecorderStatus(
     val startedAt: Long = 0,
     val levelDbfs: Float = -90f,
     val silenced: Boolean = false,
+    /** How many moments have been marked in this recording. */
+    val marks: Int = 0,
     /** A string resource describing why recording failed. */
     val error: Int? = null
 ) {
@@ -40,7 +42,14 @@ class RecordingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> start()
+
             ACTION_STOP -> finish(null)
+
+            ACTION_MARK -> {
+                mark()
+                if (recorder == null) stopSelf()
+            }
+
             else -> stopSelf()
         }
         // Never restart on our own: recording is always the user's action.
@@ -68,6 +77,14 @@ class RecordingService : Service() {
         } catch (_: Exception) {
             finish(R.string.error_start)
         }
+    }
+
+    /** Remember this moment, so the notes can pay it extra attention. */
+    private fun mark() {
+        val file = state.value.file ?: return
+        val seconds = recorder?.positionSeconds() ?: return
+        Database.get(this).addBookmark(file.nameWithoutExtension, seconds)
+        state.update { it.copy(marks = it.marks + 1) }
     }
 
     private fun finish(error: Int?) {
@@ -100,6 +117,12 @@ class RecordingService : Service() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE
         )
+        val mark = PendingIntent.getService(
+            this,
+            2,
+            intent(this, ACTION_MARK),
+            PendingIntent.FLAG_IMMUTABLE
+        )
         val stop = PendingIntent.getService(
             this,
             1,
@@ -113,6 +136,7 @@ class RecordingService : Service() {
             .setUsesChronometer(true)
             .setOngoing(true)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+            .addAction(Notification.Action.Builder(null, getString(R.string.mark_moment), mark).build())
             .addAction(Notification.Action.Builder(null, getString(R.string.stop), stop).build())
             .build()
     }
@@ -120,6 +144,7 @@ class RecordingService : Service() {
     companion object {
         private const val ACTION_START = "app.lekha.START"
         private const val ACTION_STOP = "app.lekha.STOP"
+        private const val ACTION_MARK = "app.lekha.MARK"
         private const val CHANNEL = "recording"
         private const val NOTIFICATION_ID = 1
         private const val MAX_WAKE_MILLIS = 6 * 60 * 60 * 1000L
@@ -133,6 +158,10 @@ class RecordingService : Service() {
         /** Must be called while the app is on screen (an Android rule). */
         fun start(context: Context) {
             context.startForegroundService(intent(context, ACTION_START))
+        }
+
+        fun mark(context: Context) {
+            context.startService(intent(context, ACTION_MARK))
         }
 
         fun stop(context: Context) {

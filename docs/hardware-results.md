@@ -82,6 +82,21 @@ as in the first run.
 
 Notes are now reached from a meeting's **Notes** tab.
 
+### Today and reminders
+| Step | Expected | Result |
+|---|---|---|
+| Today tab with some tasks | Up to three picks; the rest hidden; suggestions below | |
+| Pick a fourth | Message that three is enough | |
+| An old overdue task | Appears under "needs a decision", not in red; Do today / Tomorrow / Let go; Undo works | |
+| Task menu: Focus for 25 minutes | A notification when the time is up (set the system clock forward or wait) | |
+| Notification buttons: Done, In 1 hour, Tomorrow | Each does what it says and clears the notification | |
+| Settings: set the morning time two minutes ahead | A "Plan your day" notification arrives, only if there are tasks | |
+| Restart the phone | Reminders still arrive | |
+| While recording: tap Mark this moment, and use the notification action | Count goes up; vibrates; marks listed on the transcript with a "Marked" label | |
+| Get notes after marking | The reply pays extra attention near the marks | |
+| Long-press the app icon | Record and Add a task shortcuts | |
+| Share text from another app to Lekha | A dialog offers it as a task; nothing is added until you confirm | |
+
 ### Styles and providers
 | Step | Expected | Result |
 |---|---|---|

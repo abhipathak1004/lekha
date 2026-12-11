@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +41,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -61,7 +65,12 @@ private const val CONSENT_SEEN = "consent_seen"
 
 /** The home screen: one large record button, then recent meetings. */
 @Composable
-fun RecordScreen(meetings: List<MeetingSummary>, onOpen: (File, MeetingTab) -> Unit) {
+fun RecordScreen(
+    meetings: List<MeetingSummary>,
+    autoStart: Boolean,
+    onAutoStartHandled: () -> Unit,
+    onOpen: (File, MeetingTab) -> Unit
+) {
     val context = LocalContext.current
     val status by RecordingService.status.collectAsStateWithLifecycle()
     val transcription by TranscriptionService.status.collectAsStateWithLifecycle()
@@ -80,6 +89,16 @@ fun RecordScreen(meetings: List<MeetingSummary>, onOpen: (File, MeetingTab) -> U
             RecordingService.start(context)
         } else {
             permissions.launch(PERMISSIONS)
+        }
+    }
+
+    // Opened from the launcher's "Record" shortcut: start as if the button were tapped.
+    LaunchedEffect(autoStart) {
+        if (autoStart) {
+            onAutoStartHandled()
+            if (!status.recording) {
+                if (context.preferences().getBoolean(CONSENT_SEEN, false)) record() else askConsent = true
+            }
         }
     }
 
@@ -194,6 +213,24 @@ private fun Recorder(status: RecorderStatus, onStart: () -> Unit, onStop: () -> 
                 modifier = Modifier.width(200.dp).semantics { contentDescription = levelLabel }
             )
             if (status.silenced) Warning(stringResource(R.string.silenced))
+            val haptics = LocalHapticFeedback.current
+            val context = LocalContext.current
+            OutlinedButton(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    RecordingService.mark(context)
+                },
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) { Text(stringResource(R.string.mark_moment)) }
+            Text(
+                if (status.marks == 0) {
+                    stringResource(R.string.mark_hint)
+                } else {
+                    pluralStringResource(R.plurals.marked_count, status.marks, status.marks)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
+            )
         } else {
             Text(
                 stringResource(R.string.record_hint),

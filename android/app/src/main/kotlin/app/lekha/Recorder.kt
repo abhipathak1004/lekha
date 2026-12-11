@@ -28,6 +28,12 @@ class Recorder(
 ) {
     @Volatile
     private var running = false
+
+    @Volatile
+    private var samples = 0L
+
+    /** How far into the audio file recording has got, in seconds. */
+    fun positionSeconds(): Long = samples / Wav.SAMPLE_RATE
     private var worker: Thread? = null
     private var record: AudioRecord? = null
 
@@ -94,6 +100,7 @@ class Recorder(
                         break
                     }
                     it.write(buffer, count)
+                    samples += count
                     onLevel(Wav.peakDbfs(buffer, count))
                     // Every five seconds, so a killed process loses little.
                     if (++blocks % 50 == 0) it.updateHeader()

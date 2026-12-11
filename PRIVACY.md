@@ -14,6 +14,10 @@ This describes the Android app, which is still being built.
   you choose in Android's share sheet. What it does with it is up to that app. Google's
   terms for your key apply; on unpaid quota Google may use that text to improve
   its products, and people may review it.
+- **Reminders and notifications are made on the phone.** Nothing is sent anywhere to
+  schedule them.
+- **Text shared to Lekha** from another app is only ever offered as a task for you
+  to confirm.
 - **Without a key** Lekha sends nothing by itself. Text leaves only when you copy it and
   paste it somewhere yourself.
 - **Copy and paste** puts the transcript on the clipboard, marked as sensitive.

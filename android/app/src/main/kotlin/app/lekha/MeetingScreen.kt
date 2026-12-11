@@ -48,6 +48,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.lekha.core.notes.formatClock
+import app.lekha.core.notes.isMarked
+import app.lekha.core.notes.parseClock
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -211,10 +214,12 @@ private fun TranscriptTab(
     val context = LocalContext.current
     var text by remember(meeting.file) { mutableStateOf<String?>(null) }
     var stats by remember(meeting.file) { mutableStateOf("") }
+    var marks by remember(meeting.file) { mutableStateOf(emptyList<Long>()) }
     LaunchedEffect(meeting.file, meeting.hasTranscript, transcription == null) {
         withContext(Dispatchers.IO) {
             text = Transcripts.text(context, meeting.file).takeIf { it.exists() }?.readText()
             stats = Transcripts.stats(context, meeting.file).takeIf { it.exists() }?.readText().orEmpty()
+            marks = Database.get(context).bookmarks(meeting.file.nameWithoutExtension)
         }
     }
 
@@ -246,7 +251,21 @@ private fun TranscriptTab(
                 SelectionContainer(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (shown.isEmpty()) Text(stringResource(R.string.empty_transcript))
-                        shown.lines().filter { it.isNotBlank() }.forEach { Passage(it) }
+                        if (marks.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.marked_at, marks.joinToString(", ") { formatClock(it) }),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        val passages = shown.lines().filter { it.isNotBlank() }
+                        val starts = passages.map { line ->
+                            parseClock(line.substringAfter('[', "").substringBefore(']', ""))
+                        }
+                        passages.forEachIndexed { index, line ->
+                            val start = starts[index]
+                            Passage(line, start != null && isMarked(start, starts.getOrNull(index + 1), marks))
+                        }
                         Text(stats, style = MaterialTheme.typography.labelSmall)
                     }
                 }
@@ -260,7 +279,7 @@ private fun TranscriptTab(
 
 /** One stretch of the transcript, stored as `[mm:ss] text`. */
 @Composable
-private fun Passage(line: String) {
+private fun Passage(line: String, marked: Boolean) {
     val time = line.substringAfter('[', "").substringBefore(']', "")
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (time.isNotEmpty()) {
@@ -268,6 +287,13 @@ private fun Passage(line: String) {
                 time,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (marked) {
+            Text(
+                stringResource(R.string.marked),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
             )
         }
         Text(line.substringAfter("] "), style = MaterialTheme.typography.bodyLarge)

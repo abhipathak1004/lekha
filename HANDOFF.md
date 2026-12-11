@@ -121,3 +121,9 @@
 | 2026-12-11 | Note styles are editable templates; built-ins are stored as overrides, so "Reset" deletes the override | Keeps the shipped defaults in code |
 | 2026-12-11 | Claude and OpenAI-compatible calls use plain HTTPS, like Gemini, not the Anthropic or OpenAI SDKs | No extra libraries on the phone; one small client for all three. The Claude request is the plain Messages API, `anthropic-version: 2023-06-01` |
 | 2026-12-11 | The Gemini and Claude apps are reached through Android's share sheet, not by package name | No guessing package names; works with any chat app |
+| 2026-12-11 | Today is its own tab; Record stays the home screen | Developer chose "recorder first"; Today needs room |
+| 2026-12-11 | At most three picks a day, and overdue tasks become "needs a decision" with undoable "let go" | Reduces overwhelm; nothing is lost because dropped tasks are kept |
+| 2026-12-11 | One inexact alarm (`setAndAllowWhileIdle`) drives all reminders; no exact-alarm permission | Reminders can be a few minutes late; avoids a special permission |
+| 2026-12-11 | Marks are stored as seconds into the audio file; the assistant is told about them in the prompt | Cheap, and works with every provider |
+| 2026-12-11 | Morning plan stays silent when there is nothing to plan | Avoid noise |
+| 2026-12-11 | Not built yet: widget and quick-settings tile (recording needs a visible screen), AI first-step suggestions | Shortcuts cover quick start for now |

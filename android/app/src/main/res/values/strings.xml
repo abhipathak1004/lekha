@@ -201,4 +201,19 @@
         <item quantity="one">%d thing is still open. Finish it, move it, or let it go.</item>
         <item quantity="other">%d things are still open. Finish them, move them, or let them go.</item>
     </plurals>
+    <string name="mark_moment">Mark this moment</string>
+    <string name="mark_hint">Tap when something matters. The notes will look there first.</string>
+    <string name="marked">Marked</string>
+    <string name="marked_at">Marked at %1$s</string>
+    <string name="add_shared_title">Add as a task?</string>
+    <string name="add_to_today">Add to today</string>
+    <string name="add_to_list">Add to list</string>
+    <string name="shortcut_record">Record</string>
+    <string name="shortcut_record_long">Start recording a meeting</string>
+    <string name="shortcut_task">Add a task</string>
+    <string name="shortcut_task_long">Add a task for today</string>
+    <plurals name="marked_count">
+        <item quantity="one">%d moment marked</item>
+        <item quantity="other">%d moments marked</item>
+    </plurals>
 </resources>

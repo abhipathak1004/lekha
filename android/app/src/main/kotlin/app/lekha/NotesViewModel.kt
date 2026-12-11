@@ -15,6 +15,7 @@ import app.lekha.core.notes.ParseQuality
 import app.lekha.core.notes.PromptPresets
 import app.lekha.core.notes.PromptStyle
 import app.lekha.core.notes.PromptValues
+import app.lekha.core.notes.marksInstruction
 import app.lekha.core.notes.notesPrompts
 import app.lekha.core.notes.parseDue
 import app.lekha.core.notes.renderInstructions
@@ -54,6 +55,7 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
     var style by mutableStateOf(PromptPresets.byId(null))
         private set
     private var transcript = ""
+    private var marks = emptyList<Long>()
 
     /** The text to copy, in parts if the transcript is long. */
     var prompts by mutableStateOf(emptyList<String>())
@@ -88,6 +90,7 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
                 val text = Transcripts.text(getApplication(), recording)
                 Triple(if (text.exists()) text.readText() else "", database.notes(next.id), database.styles())
             }
+            marks = withContext(Dispatchers.IO) { database.bookmarks(next.id) }
             if (meeting?.id != next.id) return@launch
             transcript = loaded.first
             saved = loaded.second
@@ -104,10 +107,13 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         rebuildPrompts()
     }
 
-    private fun instructions(current: Meeting) = renderInstructions(
-        style.instructions,
-        PromptValues(current.title, current.date, current.minutes, settings.myNameList().firstOrNull().orEmpty())
-    )
+    private fun instructions(current: Meeting): String {
+        val values =
+            PromptValues(current.title, current.date, current.minutes, settings.myNameList().firstOrNull().orEmpty())
+        return listOf(renderInstructions(style.instructions, values), marksInstruction(marks))
+            .filter { it.isNotBlank() }
+            .joinToString("\n\n")
+    }
 
     private fun rebuildPrompts() {
         val current = meeting ?: return
