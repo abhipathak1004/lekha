@@ -461,7 +461,7 @@ private fun SpeechModelSection() {
                             SpeechModel.remove(context)
                             installed = false
                         }
-                    ) { Text(stringResource(R.string.remove_key)) }
+                    ) { Text(stringResource(R.string.remove_model)) }
                 }
             }
         }
@@ -528,7 +528,7 @@ private fun LocalModelSection() {
                             LocalModel.remove(context)
                             installed = false
                         }
-                    ) { Text(stringResource(R.string.remove_key)) }
+                    ) { Text(stringResource(R.string.remove_model)) }
                 }
             }
         }

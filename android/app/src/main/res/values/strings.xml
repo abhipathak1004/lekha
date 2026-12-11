@@ -237,6 +237,7 @@
     <string name="local_progress">Reading part %1$d of %2$d</string>
     <string name="local_keep_open">Keep Lekha open and the screen on until it finishes.</string>
     <string name="local_failed">The model on this phone could not finish (%1$s). Try again, or close other apps first.</string>
+    <string name="remove_model">Remove</string>
     <string name="local_model">On-phone writer</string>
     <string name="local_model_installed">The on-phone model is installed. Notes can be written without the internet.</string>
     <string name="local_model_hint">To write notes without any service, copy %1$s (about 2.5 GB, Qwen3 4B, Apache-2.0) to this phone and choose it here. It is checked against the expected file.</string>

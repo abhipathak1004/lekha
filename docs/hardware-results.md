@@ -35,6 +35,26 @@ A 380-token Hinglish test transcript gave notes in the exact `LEKHA-NOTES v1` fo
 and the budget item. Per-part summaries were accurate but terse. Expect a 4B model to be
 less thorough than Gemini or Claude. The phone is slower than this Mac; not measured yet.
 
+## First on-phone run of Lekha's later features (11 Dec 2026)
+Debug build installed over USB; models copied with `adb` and checked by SHA-256
+(the in-app import screens are still untested). Driven through UI dumps, not by hand.
+
+| Check | Result |
+|---|---|
+| Install over the earlier build | Worked; the Whisper model and recordings survived |
+| Notes on the phone, 5-minute meeting (2.3 KB transcript, one part) | Worked. About 3 minutes from tap to draft (includes loading 2.5 GB). Format exact, three tasks, one with a wrong-looking owner "Abhishek" on a noisy transcript |
+| Notes on the phone, 55-minute meeting (43 KB, 5 parts + final) | Worked. About 17 minutes, roughly 4 per part. Draft had 5 tasks, two near-duplicates; "Decisions" empty; summary generic. Much less thorough than the saved Gemini notes |
+| Memory | Peak resident 5.4 GB; about 3.5 GB while running. Phone was short of RAM (swap 7 GB in use, other apps open) |
+| CPU | Four threads at 100 %; ran fine with Lekha in the background (foreground service held) |
+| Search for "Walmart" | Found passages in the 55-minute meeting with the word marked |
+| Today: pick a task | Moves under "Picked for today" |
+| Diary, To-do, Today tabs open | No crash in the crash log |
+
+Not yet tested: widget, tile, reminders, recording with marks, in-app model import,
+backup, Roman letters, read aloud, break-it-down, Ask my meetings, Claude/OpenAI calls.
+Slowness to look at: prefill of a 3,600-token part takes about 3 to 4 minutes. Smaller
+parts, fewer tokens per part, or 5 threads are the first things to try.
+
 ## Whisper turbo on the OnePlus 11 (8 Dec 2026)
 sherpa-onnx 2.0.3, INT8, CPU, 4 threads, debug build, one run:
 
