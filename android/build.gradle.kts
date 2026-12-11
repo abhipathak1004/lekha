@@ -9,6 +9,8 @@ spotless {
     val ktlintVersion = libs.versions.ktlint.get()
     kotlin {
         target("*/src/**/*.kt")
+        // The language model's own source is not ours to reformat.
+        targetExclude("**/cpp/llama.cpp/**")
         ktlint(ktlintVersion).editorConfigOverride(
             // Composable functions are named like types.
             mapOf("ktlint_function_naming_ignore_when_annotated_with" to "Composable")

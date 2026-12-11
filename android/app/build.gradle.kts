@@ -5,6 +5,8 @@ plugins {
 
 android {
     namespace = "app.lekha"
+    // The on-phone language model is C++ and is built with this NDK and CMake.
+    ndkVersion = "28.2.13676358"
     compileSdk {
         version =
             release(37) {
@@ -22,10 +24,22 @@ android {
             // The OnePlus 11 is 64-bit Arm; other architectures only add size.
             abiFilters += "arm64-v8a"
         }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=c++_shared", "-DCMAKE_BUILD_TYPE=Release")
+            }
+        }
     }
 
     buildFeatures {
         compose = true
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     compileOptions {

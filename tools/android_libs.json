@@ -2,5 +2,12 @@
   "sherpa-onnx-2.0.3.aar": {
     "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar",
     "sha256": "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50"
+  },
+  "sources": {
+    "llama.cpp": {
+      "url": "https://api.github.com/repos/ggml-org/llama.cpp/tarball/v1.1.1",
+      "folder_prefix": "ggml-org-llama.cpp-731c011",
+      "into": "android/app/src/main/cpp/llama.cpp"
+    }
   }
 }

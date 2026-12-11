@@ -84,6 +84,11 @@
             android:foregroundServiceType="microphone" />
 
         <service
+            android:name=".LocalSummaryService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|mediaProcessing" />
+
+        <service
             android:name=".TranscriptionService"
             android:exported="false"
             android:foregroundServiceType="dataSync|mediaProcessing" />

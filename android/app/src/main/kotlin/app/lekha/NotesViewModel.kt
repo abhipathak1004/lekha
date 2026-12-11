@@ -24,6 +24,7 @@ import app.lekha.core.notes.renderInstructions
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -94,6 +95,9 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
             }
             marks = withContext(Dispatchers.IO) { database.bookmarks(next.id) }
             if (meeting?.id != next.id) return@launch
+            // A job started before the screen was closed may still be running, or have finished.
+            if (!busy && LocalSummaryService.status.value.meetingId == next.id) attachLocal(next)
+            LocalSummaryService.takeResult(next.id)?.let { finishLocal(next, it) }
             transcript = applyFixes(loaded.first, parseFixes(settings.wordFixes))
             saved = loaded.second
             styles = loaded.third
@@ -153,6 +157,36 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
                 is AiResult.Success -> review(result.text, provider.id)
                 is AiResult.Failure -> error = NotesError(message(result.reason), result.detail)
             }
+        }
+    }
+
+    /** Write the notes with the model on this phone. No confirmation: nothing leaves the phone. */
+    fun generateLocal() {
+        val current = meeting ?: return
+        if (busy || !LocalModel.installed(getApplication())) return
+        LocalSummaryService.start(getApplication(), LocalJob(current.id, instructions(current), transcript))
+        attachLocal(current)
+    }
+
+    fun cancelLocal() = LocalSummaryService.cancel(getApplication())
+
+    private fun attachLocal(current: Meeting) {
+        busy = true
+        error = null
+        request?.cancel()
+        request = viewModelScope.launch {
+            LocalSummaryService.finished.first { it?.meetingId == current.id }
+            LocalSummaryService.takeResult(current.id)?.let { finishLocal(current, it) }
+        }
+    }
+
+    private fun finishLocal(current: Meeting, result: LocalResult) {
+        if (meeting?.id != current.id) return
+        busy = false
+        val text = result.text
+        when {
+            text != null -> review(text, "local")
+            result.reason != "cancelled" -> error = NotesError(R.string.local_failed, result.reason)
         }
     }
 

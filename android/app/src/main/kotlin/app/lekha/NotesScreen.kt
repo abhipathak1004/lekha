@@ -31,6 +31,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -168,6 +169,7 @@ private fun GetNotes(model: NotesViewModel, recording: File) {
     val settings = remember { Settings(context) }
     val ready = remember { settings.readyProviders() }
     val main = remember { settings.defaultProvider() }
+    val localReady = remember { LocalModel.installed(context) }
     var confirm by rememberSaveable { mutableStateOf<String?>(null) }
     var shareFailed by remember { mutableStateOf(false) }
     val parts = model.prompts
@@ -176,10 +178,37 @@ private fun GetNotes(model: NotesViewModel, recording: File) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StylePicker(model)
 
-        if (model.busy) {
+        val local by LocalSummaryService.status.collectAsState()
+        if (model.busy && local.running) {
+            Text(
+                if (local.steps == 0) {
+                    stringResource(R.string.local_loading)
+                } else {
+                    stringResource(R.string.local_progress, local.step, local.steps)
+                }
+            )
+            if (local.steps > 0) {
+                LinearProgressIndicator(progress = { local.step / local.steps.toFloat() }, modifier = full)
+            } else {
+                LinearProgressIndicator(full)
+            }
+            Secondary(stringResource(R.string.local_keep_open))
+            OutlinedButton(onClick = model::cancelLocal, modifier = full) { Text(stringResource(R.string.cancel)) }
+        } else if (model.busy) {
             Text(stringResource(R.string.ai_waiting))
             LinearProgressIndicator(full)
         } else {
+            if (localReady) {
+                val onClick = { model.generateLocal() }
+                if (main == null) {
+                    Button(onClick = onClick, modifier = full) { Text(stringResource(R.string.create_on_phone)) }
+                } else {
+                    OutlinedButton(onClick = onClick, modifier = full) {
+                        Text(stringResource(R.string.create_on_phone))
+                    }
+                }
+                Secondary(stringResource(R.string.create_on_phone_hint))
+            }
             ready.sortedBy { it != main }.forEach { provider ->
                 val onClick = { confirm = provider.id }
                 val label = stringResource(R.string.create_with, provider.label)
@@ -190,7 +219,7 @@ private fun GetNotes(model: NotesViewModel, recording: File) {
                 }
                 if (provider == main) Secondary(stringResource(R.string.model_line, settings.model(provider)))
             }
-            if (ready.isEmpty()) Secondary(stringResource(R.string.ai_no_key))
+            if (ready.isEmpty() && !localReady) Secondary(stringResource(R.string.ai_no_key))
         }
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
@@ -199,7 +228,7 @@ private fun GetNotes(model: NotesViewModel, recording: File) {
         val share = {
             shareFailed = !shareText(context, model.wholePrompt())
         }
-        if (ready.isEmpty()) {
+        if (ready.isEmpty() && !localReady) {
             Button(onClick = share, modifier = full) { Text(stringResource(R.string.send_to_app)) }
         } else {
             OutlinedButton(onClick = share, modifier = full) { Text(stringResource(R.string.send_to_app)) }

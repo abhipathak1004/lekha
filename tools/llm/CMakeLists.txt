@@ -1,0 +1,13 @@
+# Builds the command-line tester on a computer. See tools/llm/README.md.
+cmake_minimum_required(VERSION 3.14)
+project(lekha-llm-cli CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(LLAMA_BUILD_COMMON ON)
+set(LLAMA_BUILD_TOOLS OFF)
+set(LLAMA_BUILD_EXAMPLES OFF)
+set(LLAMA_BUILD_TESTS OFF)
+set(BUILD_SHARED_LIBS OFF)
+add_subdirectory(${LLAMA_DIR} llama)
+add_executable(lekha-llm-cli cli.cpp)
+target_include_directories(lekha-llm-cli PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../../android/app/src/main/cpp ${LLAMA_DIR}/common ${LLAMA_DIR}/include ${LLAMA_DIR}/ggml/include)
+target_link_libraries(lekha-llm-cli llama llama-common)

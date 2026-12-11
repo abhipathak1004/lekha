@@ -28,7 +28,7 @@ fun notesPrompts(instructions: String, transcript: String, partChars: Int = DEFA
 }
 
 /** Split at line breaks, or at spaces, or as a last resort mid-word. */
-private fun split(text: String, limit: Int): List<String> {
+internal fun split(text: String, limit: Int): List<String> {
     require(limit > 0)
     val chunks = mutableListOf<String>()
     var rest = text

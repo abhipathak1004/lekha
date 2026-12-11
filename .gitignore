@@ -32,6 +32,8 @@ android/.gradle/
 android/.kotlin/
 android/**/build/
 android/app/libs/
+android/app/src/main/cpp/llama.cpp/
+android/app/.cxx/
 *.apk
 *.aab
 *.jks

@@ -127,7 +127,8 @@ private fun LekhaApp(launch: Launch, onHandled: () -> Unit) {
     val tasks: TasksViewModel = viewModel()
     val recording by RecordingService.status.collectAsStateWithLifecycle()
     val transcription by TranscriptionService.status.collectAsStateWithLifecycle()
-    KeepScreenOn(transcription.running)
+    val summarising by LocalSummaryService.status.collectAsStateWithLifecycle()
+    KeepScreenOn(transcription.running || summarising.running)
     val context = LocalContext.current
     LaunchedEffect(Unit) { Widgets.update(context) }
 

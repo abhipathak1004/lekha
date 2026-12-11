@@ -87,6 +87,8 @@ fun SettingsScreen() {
 
         HorizontalDivider()
         SpeechModelSection()
+        HorizontalDivider()
+        LocalModelSection()
 
         HorizontalDivider()
         BackupSection()
@@ -475,6 +477,66 @@ private fun SpeechModelSection() {
             ImportResult.Failed -> Warning(stringResource(R.string.import_failed))
 
             null -> Unit
+        }
+    }
+}
+
+@Composable
+private fun LocalModelSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var installed by remember { mutableStateOf(LocalModel.installed(context)) }
+    var progress by remember { mutableStateOf<Float?>(null) }
+    var result by remember { mutableStateOf<ImportResult?>(null) }
+
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
+        if (file == null) return@rememberLauncherForActivityResult
+        result = null
+        progress = 0f
+        scope.launch {
+            result = LocalModel.import(context, file) { done, total ->
+                progress = if (total > 0) done.toFloat() / total else null
+            }
+            progress = null
+            installed = LocalModel.installed(context)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.local_model), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(
+                if (installed) R.string.local_model_installed else R.string.local_model_hint,
+                LocalModel.NAME
+            ),
+            style = MaterialTheme.typography.bodySmall
+        )
+        if (progress != null) {
+            LinearProgressIndicator(progress = { progress ?: 0f }, modifier = Modifier.fillMaxWidth())
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = { pick.launch(arrayOf("*/*")) }) {
+                    Text(
+                        stringResource(
+                            if (installed) R.string.speech_model_replace_file else R.string.local_model_choose
+                        )
+                    )
+                }
+                if (installed) {
+                    TextButton(
+                        onClick = {
+                            LocalModel.remove(context)
+                            installed = false
+                        }
+                    ) { Text(stringResource(R.string.remove_key)) }
+                }
+            }
+        }
+        when (val outcome = result) {
+            ImportResult.Done -> Text(stringResource(R.string.import_done), style = MaterialTheme.typography.bodySmall)
+            is ImportResult.Corrupt -> Warning(stringResource(R.string.import_corrupt, outcome.name))
+            ImportResult.Failed -> Warning(stringResource(R.string.import_failed))
+            else -> Unit
         }
     }
 }
