@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.lekha.core.ai.OpenAiCompatible
+import app.lekha.core.mac.MacAddress
 import app.lekha.core.notes.PromptPresets
 import app.lekha.core.notes.PromptStyle
 import java.util.UUID
@@ -89,6 +90,9 @@ fun SettingsScreen() {
         SpeechModelSection()
         HorizontalDivider()
         LocalModelSection()
+
+        HorizontalDivider()
+        MacSection(settings)
 
         HorizontalDivider()
         BackupSection()
@@ -599,6 +603,121 @@ private fun BackupSection() {
                     message =
                         if (BackupFiles.restore(context, source)) R.string.backup_restored else R.string.backup_failed
                 }
+            }
+        )
+    }
+}
+
+/** Send recordings to the developer's own Mac over Tailscale. Off until turned on and confirmed. */
+@Composable
+private fun MacSection(settings: Settings) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var on by remember { mutableStateOf(settings.macOn) }
+    var address by rememberSaveable { mutableStateOf(settings.macAddress) }
+    val token = remember { TextFieldState() }
+    var hasToken by remember { mutableStateOf(settings.macToken() != null) }
+    var confirming by remember { mutableStateOf(false) }
+    var testing by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<Int?>(null) }
+    val parsed = MacAddress.parse(address)
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.mac_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.mac_hint), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(
+            value = address,
+            onValueChange = {
+                address = it
+                settings.macAddress = it
+                message = null
+            },
+            label = { Text(stringResource(R.string.mac_address)) },
+            supportingText = {
+                Text(
+                    stringResource(
+                        if (address.isBlank() ||
+                            parsed != null
+                        ) {
+                            R.string.mac_address_hint
+                        } else {
+                            R.string.mac_address_bad
+                        }
+                    )
+                )
+            },
+            isError = address.isNotBlank() && parsed == null,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedSecureTextField(
+            state = token,
+            label = { Text(stringResource(if (hasToken) R.string.mac_token_saved else R.string.mac_token)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(
+                enabled = token.text.isNotBlank(),
+                onClick = {
+                    settings.saveMacToken(token.text.toString())
+                    token.clearText()
+                    hasToken = true
+                    message = null
+                }
+            ) { Text(stringResource(R.string.mac_save_token)) }
+            if (hasToken) {
+                TextButton(
+                    onClick = {
+                        settings.removeMacToken()
+                        hasToken = false
+                        on = false
+                        settings.macOn = false
+                        MacSync.schedule(context)
+                    }
+                ) { Text(stringResource(R.string.mac_remove_token)) }
+            }
+            OutlinedButton(
+                enabled = parsed != null && hasToken && !testing,
+                onClick = {
+                    testing = true
+                    scope.launch {
+                        message = MacSync.test(context)
+                        testing = false
+                    }
+                }
+            ) { Text(stringResource(R.string.mac_test)) }
+        }
+        message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Switch(
+                checked = on,
+                enabled = on || (parsed != null && hasToken),
+                onCheckedChange = { wanted ->
+                    if (wanted) {
+                        confirming = true
+                    } else {
+                        on = false
+                        settings.macOn = false
+                        MacSync.schedule(context)
+                    }
+                }
+            )
+            Text(stringResource(R.string.mac_switch), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+
+    if (confirming && parsed != null) {
+        Confirm(
+            title = stringResource(R.string.mac_confirm_title),
+            body = stringResource(R.string.mac_confirm_body, parsed.host),
+            confirm = stringResource(R.string.mac_confirm_yes),
+            onDismiss = { confirming = false },
+            onConfirm = {
+                confirming = false
+                on = true
+                settings.macOn = true
+                MacSync.schedule(context)
+                MacSync.fetchNow(context)
             }
         )
     }

@@ -297,4 +297,35 @@
     <string name="backup_failed">That did not work. The backup may be damaged.</string>
     <string name="backup_restore_title">Replace what is on this phone?</string>
     <string name="backup_restore_body">Your notes, tasks, journal and transcripts will be replaced by the ones in the backup. Recordings are not touched.</string>
+
+    <!-- Send recordings to the developer's own Mac -->
+    <string name="mac_title">Send recordings to my Mac</string>
+    <string name="mac_hint">Your Mac can transcribe a recording and write the notes while the phone rests. The audio goes only to your own Mac, over your private Tailscale network, and nowhere else. It is off until you turn it on. Without it, everything happens on this phone.</string>
+    <string name="mac_address">Mac address</string>
+    <string name="mac_address_hint">Like my-mac.tail1234.ts.net, from the Tailscale app</string>
+    <string name="mac_address_bad">This is not a Tailscale name. It must end in .ts.net.</string>
+    <string name="mac_token">Token</string>
+    <string name="mac_token_saved">Token saved. Paste a new one to replace it</string>
+    <string name="mac_save_token">Save token</string>
+    <string name="mac_remove_token">Remove token</string>
+    <string name="mac_test">Test</string>
+    <string name="mac_test_ok">The Mac answered.</string>
+    <string name="mac_test_token">The Mac refused the token.</string>
+    <string name="mac_test_failed">Could not reach the Mac. Is Tailscale on, on both devices?</string>
+    <string name="mac_test_incomplete">Enter the address and save the token first.</string>
+    <string name="mac_switch">Send recordings to my Mac</string>
+    <string name="mac_confirm_title">Send recordings to your Mac?</string>
+    <string name="mac_confirm_body">After each recording, its audio will be sent to %1$s over Tailscale, and only there. The Mac may send the transcript to Claude through your own login on it to write the notes. You can turn this off at any time.</string>
+    <string name="mac_confirm_yes">Turn on</string>
+    <string name="channel_mac">Notes from your Mac</string>
+    <string name="mac_notes_ready">Notes are ready</string>
+    <plurals name="mac_notes_ready_text">
+        <item quantity="one">Your Mac wrote notes for %d meeting. Open Lekha to review them.</item>
+        <item quantity="other">Your Mac wrote notes for %d meetings. Open Lekha to review them.</item>
+    </plurals>
+    <string name="mac_status_sending">Sending the recording to your Mac. It will go when the phone can reach it.</string>
+    <string name="mac_status_on_mac">With your Mac. The transcript and notes will appear here.</string>
+    <string name="mac_status_ready">Your Mac has written notes for this meeting.</string>
+    <string name="mac_status_failed">Your Mac did not finish: %1$s. The recording is still on this phone, so you can transcribe it here.</string>
+    <string name="mac_review">Review the notes</string>
 </resources>

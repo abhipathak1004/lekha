@@ -4,9 +4,10 @@ This describes the Android app, which is still being built.
 
 - **Audio stays on your phone**, except that you may turn on "Send recordings to my Mac"
   to send it to your own Mac over your private Tailscale network. It is off by default and
-  goes nowhere else. For now recordings are
-  kept until you delete them.
-- **Transcription runs on the phone.**
+  goes nowhere else. Recordings are kept on the phone until you delete them.
+- **Transcription runs on the phone**, or on your own Mac if you turn that on. The Mac keeps
+  a recording only until it is transcribed, and may send the transcript to Claude through
+  your own login there to write the notes.
 - **Notes can also be written on the phone** with a model you copy there yourself
   (Qwen3 4B). Nothing is sent anywhere, so there is no confirmation step.
 - **Read aloud** uses the phone's own voice. **Backups** you save are zip files of

@@ -64,6 +64,7 @@ fun NotesTab(model: NotesViewModel, recording: File, onSaved: () -> Unit) {
                 if (error.detail.isNotEmpty()) Secondary(error.detail)
             }
         }
+        model.macJob?.let { job -> item { MacStatus(job, onReview = model::reviewMac, canReview = draft == null) } }
         if (draft == null) {
             val saved = model.saved
             if (saved != null) {
@@ -318,4 +319,22 @@ private fun copyPrompt(context: Context, text: String) {
     // Hides the transcript from the system's clipboard preview.
     clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+}
+
+/** Where this recording is on the developer's Mac, and a way to review its notes once they are back. */
+@Composable
+private fun MacStatus(job: MacJob, onReview: () -> Unit, canReview: Boolean) {
+    val text = when (job.status) {
+        "sending" -> stringResource(R.string.mac_status_sending)
+        "on_mac" -> stringResource(R.string.mac_status_on_mac)
+        "ready" -> stringResource(R.string.mac_status_ready)
+        "failed" -> stringResource(R.string.mac_status_failed, job.error)
+        else -> return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (job.status == "failed") Warning(text) else Text(text, style = MaterialTheme.typography.bodyMedium)
+        if (job.status == "ready" && canReview) {
+            Button(onClick = onReview) { Text(stringResource(R.string.mac_review)) }
+        }
+    }
 }

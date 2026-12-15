@@ -88,7 +88,10 @@ class RecordingService : Service() {
     }
 
     private fun finish(error: Int?) {
+        val recording = state.value.file
         release()
+        // Only with the switch on in Settings; MacSync does nothing otherwise.
+        if (error == null && recording != null && recording.length() > 0) MacSync.send(this, recording)
         state.value = RecorderStatus(error = error)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

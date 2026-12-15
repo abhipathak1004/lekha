@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- INTERNET is used for one thing only: sending transcript text to the Gemini
-     API when the user has saved a key and asks for notes. See GeminiClient. -->
+<!-- INTERNET is used for: sending transcript text to a service the user set up with their own key,
+     when they ask for notes (see AiClient); and, only if they turn on "Send recordings to my Mac",
+     sending audio to their own Mac over Tailscale and fetching the notes back (see MacSync). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -26,6 +27,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.Lekha"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:usesCleartextTraffic="false">
 
         <activity

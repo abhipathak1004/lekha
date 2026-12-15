@@ -69,6 +69,10 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var busy by mutableStateOf(false)
         private set
+
+    /** What the phone knows about this recording on the developer's Mac, if it was sent there. */
+    var macJob by mutableStateOf<MacJob?>(null)
+        private set
     var error by mutableStateOf<NotesError?>(null)
         private set
 
@@ -86,6 +90,7 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
             busy = false
             prompts = emptyList()
             saved = null
+            macJob = null
         }
         meeting = next
         viewModelScope.launch {
@@ -100,6 +105,7 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
             LocalSummaryService.takeResult(next.id)?.let { finishLocal(next, it) }
             transcript = applyFixes(loaded.first, parseFixes(settings.wordFixes))
             saved = loaded.second
+            macJob = withContext(Dispatchers.IO) { database.macJob(next.id) }
             styles = loaded.third
             style =
                 styles.firstOrNull { it.id == settings.styleId } ?: styles.first { it.id == PromptPresets.DEFAULT_ID }
@@ -196,8 +202,12 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         if (!style.producesTasks) {
             // Nothing to check: there are no tasks to add.
             viewModelScope.launch {
-                withContext(Dispatchers.IO) { database.save(current.id, notes.raw, source, emptyList()) }
+                withContext(Dispatchers.IO) {
+                    database.save(current.id, notes.raw, source, emptyList())
+                    markMacReviewed(current.id)
+                }
                 SearchIndex.markStale()
+                showMacReviewed()
                 saved = notes.raw
                 draft = null
                 error = null
@@ -219,6 +229,22 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         error = null
     }
 
+    /** Open the notes the Mac wrote for review, like pasted ones. */
+    fun reviewMac() {
+        val job = macJob ?: return
+        if (job.status != "ready" || job.notes.isBlank()) return
+        review(job.notes, "mac")
+    }
+
+    /** The notes are in the diary now, so the copy kept for review can go. Call off the main thread. */
+    private fun markMacReviewed(id: String) {
+        if (database.macJob(id)?.status == "ready") database.setMacJob(id, "reviewed")
+    }
+
+    private fun showMacReviewed() {
+        if (macJob?.status == "ready") macJob = MacJob("reviewed", "", "")
+    }
+
     fun save(onSaved: () -> Unit) {
         val current = meeting ?: return
         val review = draft ?: return
@@ -231,8 +257,12 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
             ActionItem(it.task, it.owner.trim().ifEmpty { null }, it.mine, due.date, null, it.done)
         }
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { database.save(current.id, review.raw, review.source, items) }
+            withContext(Dispatchers.IO) {
+                database.save(current.id, review.raw, review.source, items)
+                markMacReviewed(current.id)
+            }
             SearchIndex.markStale()
+            showMacReviewed()
             saved = review.raw
             draft = null
             error = null

@@ -319,3 +319,22 @@ printed table. If a model fails to compile, the JSON holds the full error.
 - An engine that fails on the NPU defaults to the GPU; its NPU work moves to Phase 6.
 - If neither NPU nor GPU is faster than real time, use Whisper small on the GPU
   live and a larger refine pass afterwards.
+
+
+## Mac server (15–16 Dec 2026)
+
+### Measured on the Mac (24 GB MacBook Pro, loopback only, 54 s recording `eval/private/2026-12-08_200406.wav`)
+| Run | Load | 54 s of audio | Peak memory | Notes |
+|---|---|---|---|---|
+| Tara, PyTorch, Metal (MPS), fp16 | 2.4–3.2 s | 4.0–4.6 s (real-time factor 0.08) | 6.6 GB resident (4.7 GB footprint) | Hinglish: English in Roman, Hindi in Devanagari |
+| Tara, Rust (candle 0.9.2), Metal, fp16 | 0.4–1.2 s | 11.2 s and 8.4 s for the two 28 s parts (about 3.4x slower) | 5.8 GB resident (7.7 GB footprint) | Same words as the PyTorch run on this clip. Needed a two-line dtype patch to candle-transformers, kept in `~/Developer/lekha-asr-test/candle-tara/`. Not adopted. |
+| Server worker, full pass (transcribe, free, notes by `claude -p`) | | 12 s in all | The child process held 6.6 GB and exited; the worker itself stays at 0.02 GB | Memory returns to the Mac the moment the batch ends |
+
+Finding: Rust did not reduce memory (candle's weights are f16 either way) and was slower, so the saving comes from loading only while there is work and exiting the process afterwards. whisper.cpp/GGML conversion of Tara was not tried. Tara's accuracy was judged by reading one clip, with no reference transcript, so no error rate yet.
+
+### To try on the phone (not done; nothing is installed)
+1. On the Mac, with the developer's yes: install Tailscale on Mac and phone, note the Mac's `*.ts.net` name, set `bind` in `~/.lekha-server/config.json` to the Mac's Tailscale address, start the server and worker, read the token from that file.
+2. In Lekha, Settings, "Send recordings to my Mac": enter the name and token, tap Test (expect "The Mac answered"), turn the switch on and read the confirmation.
+3. Record 1 minute, stop. The notes screen should say "Sending…", then "With your Mac…". Turn the phone's data off before stopping, and check the upload goes once it is back.
+4. After about a minute the notification "Notes are ready" appears; the transcript is on the Transcript tab; "Review the notes" opens the usual review; saving adds the to-dos.
+5. Wrong token: Test says the Mac refused it. Mac off: status stays "Sending" and retries; after the retries it says the Mac did not finish and the recording can be transcribed on the phone.

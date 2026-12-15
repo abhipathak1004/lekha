@@ -67,6 +67,7 @@ dependencies {
     // Fetched by tools/fetch_android_libs.py; too large to keep in git.
     implementation(files("libs/sherpa-onnx-2.0.3.aar"))
     implementation(libs.androidx.core)
+    implementation(libs.androidx.work)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.compose)
     implementation(libs.androidx.lifecycle.viewmodel)

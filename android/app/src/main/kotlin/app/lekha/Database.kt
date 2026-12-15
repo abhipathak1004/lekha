@@ -17,11 +17,14 @@ import app.lekha.core.notes.normalizeTask
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+/** What the phone knows about one recording on the Mac. [notes] is waiting for review when [status] is `ready`. */
+data class MacJob(val status: String, val error: String, val notes: String)
+
 /**
  * Notes and to-dos. A meeting is identified by its recording's name; deleting the
  * recording keeps its notes and tasks.
  */
-class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 5) {
+class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 6) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE notes (
@@ -50,6 +53,7 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
         createStyles(db)
         createBookmarks(db)
         createDiary(db)
+        createMacJobs(db)
     }
 
     // Version 2 added meeting names. Existing notes and tasks are kept.
@@ -63,7 +67,42 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
             createBookmarks(db)
         }
         if (oldVersion < 5) createDiary(db)
+        if (oldVersion < 6) createMacJobs(db)
     }
+
+    private fun createMacJobs(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE mac_jobs (
+                 meeting_id TEXT PRIMARY KEY,
+                 status     TEXT NOT NULL,
+                 error      TEXT NOT NULL DEFAULT '',
+                 notes      TEXT NOT NULL DEFAULT '',
+                 updated_at TEXT NOT NULL
+               )"""
+        )
+    }
+
+    /** The state of a recording on the Mac: `sending`, `on_mac`, `ready` (notes waiting for review),
+     *  `reviewed` or `failed`. Notes text is kept here only until the user has reviewed it. */
+    fun macJob(meetingId: String): MacJob? = query(
+        "SELECT status, error, notes FROM mac_jobs WHERE meeting_id = ?",
+        arrayOf(meetingId)
+    ) { MacJob(it.getString(0), it.getString(1), it.getString(2)) }.firstOrNull()
+
+    fun setMacJob(meetingId: String, status: String, error: String = "", notes: String = "") {
+        val row = ContentValues().apply {
+            put("meeting_id", meetingId)
+            put("status", status)
+            put("error", error)
+            put("notes", notes)
+            put("updated_at", LocalDateTime.now().toString())
+        }
+        writableDatabase.insertWithOnConflict("mac_jobs", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    /** Recordings that are with the Mac and have no answer yet. */
+    fun macPending(): List<String> =
+        query("SELECT meeting_id FROM mac_jobs WHERE status IN ('sending','on_mac')", emptyArray()) { it.getString(0) }
 
     private fun createDiary(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE journal (day TEXT PRIMARY KEY, text TEXT NOT NULL)")

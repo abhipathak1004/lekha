@@ -61,6 +61,13 @@ Items marked 📱 can only be verified on the OnePlus 11.
 - [ ] 📱 On-phone writer: import the GGUF (checked against SHA-256), write notes in parts, progress, cancel
   - Built and compiled for arm64; speed, memory and quality on the OnePlus 11 are unmeasured.
 
+## B5: Mac server (audio to the developer's own Mac over Tailscale)
+- [x] Mac: FastAPI + SQLite queue + worker; the speech model lives in a short-lived process; notes by `claude -p` with no tools; tested on the 54 s recording over loopback (`server/`)
+- [ ] Mac: install Tailscale, bind the server to the Tailscale address, load the two launchd files, `claude setup-token` (each needs the developer's yes)
+- [ ] 📱 Settings: address, token (Keystore), switch with a confirmation naming the host; upload after each recording with retries; status on the notes screen; fetch every 15 minutes and on opening; review the notes like pasted ones
+  - Built and compiled; not installed on the phone yet. Steps are in `hardware-results.md`.
+- [ ] Compare Tara, Whisper large-v3-turbo and IndicConformer on the developer's own recordings and pick one (the server's `Transcriber` makes a change one line)
+
 ## Interface
 - [ ] 📱 "Recorder first" layout: record button and recent meetings, full-screen meeting page, bottom navigation, meeting names
   - Reviewed from screenshots on the phone. Fixed: Notes tab order and button weights, transcript spacing, to-do entry and dates.

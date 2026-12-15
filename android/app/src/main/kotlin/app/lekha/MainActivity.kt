@@ -63,6 +63,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) launch = launchFrom(intent)
         enableEdgeToEdge()
         if (savedInstanceState == null) Recordings.repair(this, RecordingService.status.value.file)
+        if (savedInstanceState == null) {
+            MacSync.schedule(this)
+            MacSync.fetchNow(this)
+        }
         setContent {
             val context = LocalContext.current
             val colors =

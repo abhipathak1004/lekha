@@ -7,6 +7,7 @@ import android.util.Base64
 import androidx.core.content.edit
 import app.lekha.core.ai.Gemini
 import app.lekha.core.ai.OpenAiCompatible
+import app.lekha.core.mac.MacAddress
 import app.lekha.core.today.DailyReminders
 import java.security.GeneralSecurityException
 import java.security.KeyStore
@@ -111,6 +112,32 @@ class Settings(context: Context) {
 
     fun hasApiKey(provider: Provider) = apiKey(provider) != null
 
+    /** Send recordings to the developer's own Mac over Tailscale. Off until turned on here. */
+    var macOn: Boolean
+        get() = preferences.getBoolean("mac_on", false)
+        set(value) = preferences.edit { putBoolean("mac_on", value) }
+
+    /** The Mac's Tailscale name, e.g. `my-mac.tail1234.ts.net`, with an optional port. */
+    var macAddress: String
+        get() = preferences.getString("mac_address", "").orEmpty()
+        set(value) = preferences.edit { putString("mac_address", value.trim()) }
+
+    fun mac(): MacAddress? = MacAddress.parse(macAddress)
+
+    /** Whether the switch is on and there is an address and a token to use. */
+    fun macReady(): Boolean = macOn && mac() != null && macToken() != null
+
+    /** Where to ask the Mac for results next: the Mac's own clock at the last answer. */
+    var macSince: Double
+        get() = java.lang.Double.longBitsToDouble(preferences.getLong("mac_since", 0L))
+        set(value) = preferences.edit { putLong("mac_since", java.lang.Double.doubleToRawLongBits(value)) }
+
+    fun saveMacToken(token: String) = preferences.edit { putString("mac_token", encrypt(token.trim())) }
+
+    fun removeMacToken() = preferences.edit { remove("mac_token") }
+
+    fun macToken(): String? = preferences.getString("mac_token", null)?.let(::decrypt)?.takeIf { it.isNotEmpty() }
+
     /** A key is saved and the model and address (if any) are usable. */
     fun isReady(provider: Provider): Boolean = hasApiKey(provider) &&
         isValidModel(provider, model(provider)) &&
@@ -144,11 +171,26 @@ class Settings(context: Context) {
         }
     }
 
-    fun saveApiKey(provider: Provider, key: String) {
+    private fun encrypt(text: String): String {
         val cipher = Cipher.getInstance(CIPHER)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        val data = cipher.doFinal(key.trim().toByteArray())
-        val encoded = listOf(cipher.iv, data).joinToString(":") { Base64.encodeToString(it, Base64.NO_WRAP) }
+        val data = cipher.doFinal(text.toByteArray())
+        return listOf(cipher.iv, data).joinToString(":") { Base64.encodeToString(it, Base64.NO_WRAP) }
+    }
+
+    private fun decrypt(stored: String): String? = try {
+        val (iv, data) = stored.split(':', limit = 2).map { Base64.decode(it, Base64.NO_WRAP) }
+        val cipher = Cipher.getInstance(CIPHER)
+        cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(TAG_BITS, iv))
+        String(cipher.doFinal(data))
+    } catch (_: GeneralSecurityException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    fun saveApiKey(provider: Provider, key: String) {
+        val encoded = encrypt(key.trim())
         preferences.edit {
             putString(keyName(provider), encoded)
             if (provider == Provider.GEMINI) remove("api_key")
