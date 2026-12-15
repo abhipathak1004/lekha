@@ -1,0 +1,117 @@
+import json
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from lekha_server import db, notes, worker
+from lekha_server.app import create_app
+from lekha_server.config import Config
+
+WAV = b"RIFF" + b"\0" * 100
+GOOD = {"summary": "S", "decisions": ["D"], "actions": [{"task": "T", "owner": "Me", "due": "2026-12-16"}],
+        "open_questions": []}
+
+
+class Fake:
+    name = "fake"
+    closed = False
+
+    def close(self):
+        Fake.closed = True
+
+
+class ServerTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        base = Path(self.dir.name)
+        self.config = replace(Config(token="secret"), delete_audio_after=True)
+        type(self.config).data = property(lambda _: base)  # keep test files in the temp folder
+        self.jobs = db.Jobs(base / "jobs.sqlite")
+        self.client = TestClient(create_app(self.config, self.jobs))
+        self.auth = {"Authorization": "Bearer secret"}
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_needs_token(self):
+        self.assertEqual(self.client.get("/v1/health").status_code, 401)
+        self.assertEqual(self.client.get("/v1/health", headers={"Authorization": "Bearer nope"}).status_code, 401)
+        self.assertEqual(self.client.get("/v1/health", headers=self.auth).status_code, 200)
+
+    def test_upload_is_idempotent_and_checked(self):
+        first = self.client.put("/v1/recordings/2026-12-15_100000", content=WAV, headers=self.auth)
+        self.assertEqual(first.status_code, 202)
+        self.assertEqual(first.json()["status"], "queued")
+        again = self.client.put("/v1/recordings/2026-12-15_100000", content=WAV, headers=self.auth)
+        self.assertEqual(again.json()["status"], "queued")
+        self.assertEqual(len(self.jobs.with_status("queued")), 1)
+        self.assertEqual(self.client.put("/v1/recordings/bad id!", content=WAV, headers=self.auth).status_code, 400)
+        self.assertEqual(self.client.put("/v1/recordings/x1", content=b"not audio", headers=self.auth).status_code, 400)
+
+    def test_worker_loads_then_frees_and_writes_notes(self):
+        self.client.put("/v1/recordings/2026-12-15_100000", content=WAV, headers=self.auth)
+        loaded = []
+        Fake.closed = False
+        moved = worker.run_once(
+            self.config, self.jobs,
+            loader=lambda c: loaded.append(1) or Fake(),
+            writer=lambda t, d, today, m: GOOD,
+            transcribe=lambda model, path: "[00:00] hello")
+        self.assertEqual(moved, 2)
+        self.assertEqual(loaded, [1])
+        self.assertTrue(Fake.closed)
+        done = self.client.get("/v1/results", headers=self.auth).json()["results"]
+        self.assertEqual(done[0]["status"], "done")
+        self.assertIn("- [ ] T | owner: Me | due: 2026-12-16", done[0]["notes_text"])
+        self.assertEqual(done[0]["transcript"], "[00:00] hello")
+        # Audio is removed once it is transcribed.
+        self.assertFalse(Path(self.dir.name, "audio", "2026-12-15_100000.wav").exists())
+
+    def test_model_not_loaded_when_idle(self):
+        calls = []
+        worker.run_once(self.config, self.jobs, loader=lambda c: calls.append(1))
+        self.assertEqual(calls, [])
+
+    def test_failed_notes_keep_the_transcript(self):
+        self.client.put("/v1/recordings/2026-12-15_110000", content=WAV, headers=self.auth)
+
+        def broken(*args):
+            raise RuntimeError("boom")
+
+        worker.run_once(self.config, self.jobs, loader=lambda c: Fake(), writer=broken,
+                        transcribe=lambda model, path: "[00:00] hi")
+        row = self.client.get("/v1/results", headers=self.auth).json()["results"][0]
+        self.assertEqual(row["status"], "failed")
+        self.assertEqual(row["transcript"], "[00:00] hi")
+
+    def test_recover_requeues_interrupted_work(self):
+        self.jobs.add("a1", "", "p")
+        self.jobs.update("a1", status=db.TRANSCRIBING)
+        self.jobs.recover()
+        self.assertEqual(self.jobs.get("a1")["status"], "queued")
+
+
+class NotesTest(unittest.TestCase):
+    def test_render_matches_the_apps_format(self):
+        text = notes.render(GOOD)
+        self.assertTrue(text.startswith("LEKHA-NOTES v1\n## Summary\nS\n## Decisions\n- D\n## Action Items\n"))
+        self.assertIn("## Open Questions\n- none", text)
+
+    def test_parse_reads_structured_output_or_text(self):
+        self.assertEqual(notes.parse_reply(json.dumps({"structured_output": GOOD}))["summary"], "S")
+        self.assertEqual(notes.parse_reply(json.dumps({"result": "```json\n" + json.dumps(GOOD) + "\n```"}))["summary"], "S")
+        with self.assertRaises(RuntimeError):
+            notes.parse_reply(json.dumps({"is_error": True}))
+        with self.assertRaises(RuntimeError):
+            notes.parse_reply(json.dumps({"structured_output": {"summary": "x"}}))
+
+    def test_day_of(self):
+        self.assertEqual(worker.day_of("2026-12-09_193704", "2026-12-15"), "2026-12-09")
+        self.assertEqual(worker.day_of("abc", "2026-12-15"), "2026-12-15")
+
+
+if __name__ == "__main__":
+    unittest.main()

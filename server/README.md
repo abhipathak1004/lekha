@@ -1,0 +1,29 @@
+# Lekha Mac server
+
+Receives a recording from the phone, transcribes it on this Mac, and writes notes with `claude -p`
+(no tools). The phone then fetches the notes. **Audio goes only from the phone to this Mac, over
+Tailscale, and only if the developer turns on "Send recordings to my Mac" in the app.**
+
+- `lekha_server/app.py`: FastAPI. `PUT /v1/recordings/{id}` (raw WAV body, retry-safe),
+  `GET /v1/recordings/{id}`, `GET /v1/results?since=`, `GET /v1/health`. Bearer token on all of them.
+- `lekha_server/worker.py`: one process under launchd. When recordings are queued it starts
+  `lekha_server.batch` (the speech model lives only in that short process, so all its memory is
+  returned when it exits), then writes notes with `claude -p --tools "" --json-schema`.
+- `lekha_server/speech.py`: the `Transcriber` interface. Tara today; another model is a new class
+  and a change to `speech_model` in `~/.lekha-server/config.json`.
+- Notes come back as `LEKHA-NOTES v1` text, which the app's review screen already reads.
+
+## Run it by hand (loopback only)
+```bash
+cd server
+~/Developer/lekha-asr-test/.venv/bin/python -m lekha_server          # web side
+~/Developer/lekha-asr-test/.venv/bin/python -m lekha_server.worker   # worker
+```
+The first run creates `~/.lekha-server/config.json` (mode 600) with a random token. It listens on
+127.0.0.1:8787 until `bind` is set to the Mac's Tailscale address.
+
+## Not done yet (needs the developer's yes)
+Installing Tailscale, loading the two launchd files in `launchd/`, and `claude setup-token`.
+
+## Tests
+`~/Developer/lekha-asr-test/.venv/bin/python -m pytest -q server/tests`

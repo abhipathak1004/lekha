@@ -2,7 +2,9 @@
 
 This describes the Android app, which is still being built.
 
-- **Audio stays on your phone** and is never uploaded. For now recordings are
+- **Audio stays on your phone**, except that you may turn on "Send recordings to my Mac"
+  to send it to your own Mac over your private Tailscale network. It is off by default and
+  goes nowhere else. For now recordings are
   kept until you delete them.
 - **Transcription runs on the phone.**
 - **Notes can also be written on the phone** with a model you copy there yourself

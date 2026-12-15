@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The web side of Lekha's Mac server. Not installed by the repo. See server/README.md.
+     Replace __HOME__ and __REPO__ first. Install with: launchctl bootstrap gui/$(id -u) <this file> -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>in.lekha.server</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__HOME__/Developer/lekha-asr-test/.venv/bin/python</string>
+    <string>-m</string><string>lekha_server</string>
+  </array>
+  <key>WorkingDirectory</key><string>__REPO__/server</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardErrorPath</key><string>__HOME__/.lekha-server/server.log</string>
+  <key>StandardOutPath</key><string>/dev/null</string>
+</dict>
+</plist>
