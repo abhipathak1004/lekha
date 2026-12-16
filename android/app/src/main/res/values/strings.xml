@@ -303,7 +303,7 @@
     <string name="mac_hint">Your Mac can transcribe a recording and write the notes while the phone rests. The audio goes only to your own Mac, over your home network or your private Tailscale network, and nowhere else. It is off until you turn it on. Without it, everything happens on this phone.</string>
     <string name="mac_local">Mac address at home (optional)</string>
     <string name="mac_local_hint">Tried first, like 192.168.1.20 or my-mac.local. Used only on a home network.</string>
-    <string name="mac_local_bad">This must be a home-network address (192.168.x.x, 10.x.x.x, 172.16-31.x.x or name.local).</string>
+    <string name="mac_local_bad">This must be a home-network address (192.168.x.x, 10.x.x.x, 172.16 to 172.31.x.x, or name.local).</string>
     <string name="mac_address">Mac address on Tailscale</string>
     <string name="mac_address_hint">Used when the home address does not answer. Like my-mac.tail1234.ts.net, from the Tailscale app</string>
     <string name="mac_address_bad">This is not a Tailscale name. It must end in .ts.net.</string>
