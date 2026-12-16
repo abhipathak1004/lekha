@@ -11,6 +11,8 @@
     <string>-m</string><string>lekha_server.worker</string>
   </array>
   <key>WorkingDirectory</key><string>__REPO__/server</string>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>StandardErrorPath</key><string>__HOME__/.lekha-server/worker.log</string>
