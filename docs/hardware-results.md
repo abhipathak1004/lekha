@@ -338,3 +338,27 @@ Finding: Rust did not reduce memory (candle's weights are f16 either way) and wa
 3. Record 1 minute, stop. The notes screen should say "Sending…", then "With your Mac…". Turn the phone's data off before stopping, and check the upload goes once it is back.
 4. After about a minute the notification "Notes are ready" appears; the transcript is on the Transcript tab; "Review the notes" opens the usual review; saving adds the to-dos.
 5. Wrong token: Test says the Mac refused it. Mac off: status stays "Sending" and retries; after the retries it says the Mac did not finish and the recording can be transcribed on the phone.
+
+
+## Recording modes, quiet recording and the volume button (16 Dec 2026)
+
+Nothing here has run on the phone. Install the new build first (a debug-key update keeps your data).
+
+### Recording modes (Home, under the record button)
+1. Online call: play a meeting on the laptop speakers, phone about 30 cm from them, record 1 minute while you say a sentence. Expect both the laptop voices and yours in the transcript. Compare with the same clip recorded in Just me: the laptop voices should be clearly better in Online call. If they are not, tell the developer which phone input it opened (the first line of `adb logcat -s AudioRecord` shows the source).
+2. Room: lay the phone in the middle of a table, two people talking at normal volume 2 m away. Expect both voices, with more hiss than Online call.
+3. Just me: speak close to the phone with the laptop playing. Expect mostly your voice.
+4. Change mode while recording: the mode label and tip change at once; the recording carries on in the same file with at most a short gap.
+5. Quit and reopen Lekha: the last mode is still selected.
+
+### Mac clean-up
+Send a recording to the Mac as before. The transcript should be at least as good as before; check that quiet laptop voices are no longer missing. The original file stays on the Mac until transcription is done, then both files are deleted.
+
+### Quiet recording (Settings, on by default)
+Start a recording: no sound, no vibration from Lekha, no pop-up. Android's own notification and the microphone dot still show. Mark a moment: no buzz. When notes come back from the Mac, "Notes are ready" arrives without a sound or banner. Switch Quiet off: the Mark button buzzes and the "Notes are ready" banner appears.
+
+### Double-press volume down
+1. Settings, "Double-press volume down", "Open accessibility settings", Lekha volume button, switch on. If Android says the setting is restricted: Settings, Apps, Lekha, three dots, "Allow restricted settings", then try again.
+2. With Lekha open and the first recording already started once from the app (so the consent reminder has been seen): press volume down twice quickly. Expect one short buzz and a recording. Press twice again: two buzzes and it stops.
+3. Lock the phone, or open another app, and do it again. This is the part that may not work: Android does not let an accessibility service start a microphone service from the background. Three quick buzzes mean it did not start. Record what happens in each case (screen on in another app, screen off).
+4. While recording, press twice from any screen: it should always stop, with two buzzes.

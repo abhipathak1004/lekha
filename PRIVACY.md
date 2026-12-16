@@ -24,6 +24,9 @@ This describes the Android app, which is still being built.
   to pick up the reply, and only then. What it does with it is up to that app. Google's
   terms for your key apply; on unpaid quota Google may use that text to improve
   its products, and people may review it.
+- **The volume button option** is an Android accessibility service you switch on yourself. It
+  sees presses of the volume-down button so that two quick presses can start or stop
+  recording. It does not read the screen or any other app, and it stores and sends nothing.
 - **Reminders and notifications are made on the phone.** Nothing is sent anywhere to
   schedule them.
 - **Text shared to Lekha** from another app is only ever offered as a task for you

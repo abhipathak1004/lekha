@@ -73,6 +73,16 @@ Items marked 📱 can only be verified on the OnePlus 11.
   - Reviewed from screenshots on the phone. Fixed: Notes tab order and button weights, transcript spacing, to-do entry and dates.
   - Notes and transcript tabs not yet seen after the fix.
 
+## B6: Look and recording controls (16 Dec 2026)
+- [x] Dark theme, floating tab bar, Home record card with tiles (compiled; not seen on the phone)
+- [x] Recording modes Online call / Room / Just me, remembered, changeable while recording (core logic tested; microphone behaviour not yet heard on the phone)
+- [x] Mac: loudness and silence clean-up before the speech model, original kept (`server/lekha_server/audio.py`, tested)
+- [x] Quiet recording setting
+- [x] Double-press volume down through an accessibility service (core tested; start from the background needs the phone test)
+- [ ] 📱 Test all of the above on the phone (steps in `hardware-results.md`)
+- [ ] Bundle Space Grotesk and DM Sans (needs the developer's yes to download the font files)
+- [ ] Review card with Approve all; Projects and Learn tabs (not started)
+
 ## A3: Diary and search
 - [ ] Storage from `schema.sql`, full-text search, Markdown export
 - [ ] Calendar, day page, meeting page, journal
