@@ -30,9 +30,16 @@ first, then the Tailscale name, and uses one only after it answers `GET /v1/hell
 HMAC of the nonce under the token, so the token and audio never go to a stranger who has the same
 home IP on another network.
 
-## Not done yet (needs the developer's yes)
-Loading the two launchd files in `launchd/`, and `claude setup-token`. Tailscale is approved; its
-installer needs the admin password, so the developer installs it.
+## Starting at login
+Done on 16 Dec 2026 with the developer's yes: filled copies of the two files in `launchd/` are in
+`~/Library/LaunchAgents/` (replace `__HOME__` and `__REPO__`, then
+`launchctl bootstrap gui/$(id -u) <file>`). They are user agents: they start when the developer
+logs in to the Mac and are restarted if they stop. After a restart with nobody logged in
+(for example FileVault waiting for a password) nothing runs until someone logs in.
+To stop them: `launchctl bootout gui/$(id -u)/in.lekha.server` and `.../in.lekha.worker`.
+
+`claude -p` already works from a launchd job with the developer's existing Claude login, so
+`claude setup-token` was not needed. It would only help if that login expires.
 
 ## Tests
 `~/Developer/lekha-asr-test/.venv/bin/python -m pytest -q server/tests`

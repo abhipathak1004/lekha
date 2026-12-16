@@ -63,7 +63,7 @@ Items marked 📱 can only be verified on the OnePlus 11.
 
 ## B5: Mac server (audio to the developer's own Mac over Tailscale)
 - [x] Mac: FastAPI + SQLite queue + worker; the speech model lives in a short-lived process; notes by `claude -p` with no tools; tested on the 54 s recording over loopback (`server/`)
-- [ ] Mac: install Tailscale, bind the server to the Tailscale address, load the two launchd files, `claude setup-token` (each needs the developer's yes)
+- [x] Mac: Tailscale installed, server on `0.0.0.0` with an allow-list, the two launchd agents loaded (start at login); `claude -p` works from launchd without `claude setup-token`
 - [ ] 📱 Settings: address, token (Keystore), switch with a confirmation naming the host; upload after each recording with retries; status on the notes screen; fetch every 15 minutes and on opening; review the notes like pasted ones
   - Built and compiled; not installed on the phone yet. Steps are in `hardware-results.md`.
 - [ ] Compare Tara, Whisper large-v3-turbo and IndicConformer on the developer's own recordings and pick one (the server's `Transcriber` makes a change one line)
