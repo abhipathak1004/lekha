@@ -232,7 +232,7 @@ fun DiaryScreen(
                 TextButton(
                     onClick = {
                         context.getSystemService(ClipboardManager::class.java)
-                            .setPrimaryClip(ClipData.newPlainText("Lekha", review.text()))
+                            .setPrimaryClip(ClipData.newPlainText("Sherpa", review.text()))
                         showReview = false
                     }
                 ) { Text(stringResource(R.string.copy_summary)) }

@@ -315,7 +315,7 @@ private fun DraftCard(item: DraftItem) {
 }
 
 private fun copyPrompt(context: Context, text: String) {
-    val clip = ClipData.newPlainText("Lekha", text)
+    val clip = ClipData.newPlainText("Sherpa", text)
     // Hides the transcript from the system's clipboard preview.
     clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)

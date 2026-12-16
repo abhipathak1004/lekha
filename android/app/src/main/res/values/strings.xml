@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Lekha</string>
+    <string name="app_name">Sherpa</string>
     <string name="record">Start recording</string>
     <string name="stop">Stop</string>
     <string name="recording">Recording</string>
@@ -28,7 +28,7 @@
     <string name="empty_transcript">No speech was found.</string>
     <string name="model_missing">The speech model is not on this phone yet, so recordings cannot be transcribed.</string>
     <string name="transcription_failed">Transcription failed. The recording is unchanged.</string>
-    <string name="keep_open">Keep Lekha open. The screen stays on, because with it off this takes many times longer.</string>
+    <string name="keep_open">Keep Sherpa open. The screen stays on, because with it off this takes many times longer.</string>
     <string name="transcribe_again">Transcribe again</string>
     <string name="tab_record">Record</string>
     <string name="tab_tasks">To-do</string>
@@ -121,7 +121,7 @@
     <string name="style_tasks">Creates tasks to review</string>
     <string name="style_no_tasks">Notes only, no tasks</string>
     <string name="use_an_app">Or use an app you already have</string>
-    <string name="use_an_app_hint">Opens the app with the transcript ready. Send it there, copy the reply and come back: Lekha takes it from the clipboard.</string>
+    <string name="use_an_app_hint">Opens the app with the transcript ready. Send it there, copy the reply and come back: Sherpa takes it from the clipboard.</string>
     <string name="send_to_app">Send to another app…</string>
     <string name="share_failed">Could not hand the text to an app. Try copying it instead.</string>
     <string name="styles_title">Notes styles</string>
@@ -171,7 +171,7 @@
     <string name="focus_started">Focus time started. I will remind you when 25 minutes are up.</string>
     <string name="reminder_set_hour">I will remind you in an hour.</string>
     <string name="reminder_at">Reminder at %1$s</string>
-    <string name="allow_notifications">Allow notifications so Lekha can remind you. It only sends a few a day.</string>
+    <string name="allow_notifications">Allow notifications so Sherpa can remind you. It only sends a few a day.</string>
     <string name="allow">Allow notifications</string>
     <string name="channel_reminders">Reminders</string>
     <string name="tap_to_open_today">Tap to open Today.</string>
@@ -226,7 +226,7 @@
     <string name="widget_nothing_picked">Nothing picked yet. Tap to choose.</string>
     <string name="picked_for_today">Picked for today</string>
     <string name="quick_start">Quick start</string>
-    <string name="quick_start_hint">Add Lekha to your home screen or quick settings to start recording in one tap.</string>
+    <string name="quick_start_hint">Add Sherpa to your home screen or quick settings to start recording in one tap.</string>
     <string name="add_widget">Add home-screen widget</string>
     <string name="add_tile">Add quick-settings tile</string>
     <string name="widget_unsupported">Your launcher cannot add widgets this way. Long-press the home screen and choose Widgets.</string>
@@ -234,14 +234,14 @@
     <string name="tile_not_added">The tile was not added</string>
     <string name="speech_model">Speech model</string>
     <string name="speech_model_installed">The speech model is installed. Transcription works without the internet.</string>
-    <string name="speech_model_missing_hint">Lekha needs the Whisper turbo model to transcribe. Unpack sherpa-onnx-whisper-turbo on a computer, copy the folder to this phone, then choose it here. It is checked against the expected files.</string>
+    <string name="speech_model_missing_hint">Sherpa needs the Whisper turbo model to transcribe. Unpack sherpa-onnx-whisper-turbo on a computer, copy the folder to this phone, then choose it here. It is checked against the expected files.</string>
     <string name="channel_summarising">Writing notes</string>
     <string name="summarising">Writing notes on this phone</string>
     <string name="create_on_phone">Write notes on this phone</string>
     <string name="create_on_phone_hint">Slower than a cloud service and a little less sharp, but nothing leaves the phone. A one-hour meeting takes several minutes.</string>
     <string name="local_loading">Loading the model…</string>
     <string name="local_progress">Reading part %1$d of %2$d</string>
-    <string name="local_keep_open">Keep Lekha open and the screen on until it finishes.</string>
+    <string name="local_keep_open">Keep Sherpa open and the screen on until it finishes.</string>
     <string name="local_failed">The model on this phone could not finish (%1$s). Try again, or close other apps first.</string>
     <string name="remove_model">Remove</string>
     <string name="local_model">On-phone writer</string>
@@ -253,7 +253,7 @@
     <string name="speech_model_replace">Choose a different folder</string>
     <string name="import_done">Imported and checked.</string>
     <string name="import_missing">These files were not in that folder: %1$s</string>
-    <string name="import_corrupt">%1$s is not the file Lekha expects. Copy it again.</string>
+    <string name="import_corrupt">%1$s is not the file Sherpa expects. Copy it again.</string>
     <string name="import_failed">Could not copy the model. Check free space and try again.</string>
     <string name="tab_diary">Diary</string>
     <string name="search_everything">Search everything</string>
@@ -294,7 +294,7 @@
     <string name="backup_save">Save a backup</string>
     <string name="backup_restore">Restore a backup</string>
     <string name="backup_saved">Backup saved.</string>
-    <string name="backup_restored">Restored. Close Lekha and open it again.</string>
+    <string name="backup_restored">Restored. Close Sherpa and open it again.</string>
     <string name="backup_failed">That did not work. The backup may be damaged.</string>
     <string name="backup_restore_title">Replace what is on this phone?</string>
     <string name="backup_restore_body">Your notes, tasks, journal and transcripts will be replaced by the ones in the backup. Recordings are not touched.</string>
@@ -324,8 +324,8 @@
     <string name="channel_mac">Notes from your Mac</string>
     <string name="mac_notes_ready">Notes are ready</string>
     <plurals name="mac_notes_ready_text">
-        <item quantity="one">Your Mac wrote notes for %d meeting. Open Lekha to review them.</item>
-        <item quantity="other">Your Mac wrote notes for %d meetings. Open Lekha to review them.</item>
+        <item quantity="one">Your Mac wrote notes for %d meeting. Open Sherpa to review them.</item>
+        <item quantity="other">Your Mac wrote notes for %d meetings. Open Sherpa to review them.</item>
     </plurals>
     <string name="mac_status_sending">Sending the recording to your Mac. It will go when the phone can reach it.</string>
     <string name="mac_status_on_mac">With your Mac. The transcript and notes will appear here.</string>
@@ -345,12 +345,12 @@
     <string name="mode_me_now">Keeping only your voice and dropping the rest.</string>
     <string name="recording_title">Recording and buttons</string>
     <string name="quiet_title">Quiet recording</string>
-    <string name="quiet_hint">No sounds, no vibration and no pop-ups from Lekha while it records. Android still shows its notification and the microphone dot.</string>
+    <string name="quiet_hint">No sounds, no vibration and no pop-ups from Sherpa while it records. Android still shows its notification and the microphone dot.</string>
     <string name="volume_title">Double-press volume down</string>
-    <string name="volume_hint">Press volume down twice to start or stop recording, with a short buzz. The first press still lowers the volume. Switch it on once in Android\'s accessibility settings; Lekha only sees the volume-down button.</string>
+    <string name="volume_hint">Press volume down twice to start or stop recording, with a short buzz. The first press still lowers the volume. Switch it on once in Android\'s accessibility settings; Sherpa only sees the volume-down button.</string>
     <string name="volume_on">The volume button is switched on.</string>
     <string name="volume_off">Not switched on yet.</string>
     <string name="volume_open">Open accessibility settings</string>
-    <string name="volume_service_label">Lekha volume button</string>
-    <string name="volume_service_description">Lets Lekha notice two presses of the volume-down button, to start or stop recording. It does not read the screen or collect anything.</string>
+    <string name="volume_service_label">Sherpa volume button</string>
+    <string name="volume_service_description">Lets Sherpa notice two presses of the volume-down button, to start or stop recording. It does not read the screen or collect anything.</string>
 </resources>
