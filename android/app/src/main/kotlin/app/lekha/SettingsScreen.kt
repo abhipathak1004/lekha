@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.lekha.core.ai.OpenAiCompatible
 import app.lekha.core.mac.MacAddress
 import app.lekha.core.notes.PromptPresets
@@ -96,6 +97,9 @@ fun SettingsScreen() {
 
         HorizontalDivider()
         BackupSection()
+
+        HorizontalDivider()
+        RecordingSection(settings)
 
         HorizontalDivider()
         QuickStart()
@@ -398,6 +402,49 @@ private fun TimeSetting(
             label = { Text(stringResource(R.string.time_label)) },
             modifier = Modifier.width(140.dp)
         )
+    }
+}
+
+@Composable
+private fun RecordingSection(settings: Settings) {
+    val context = LocalContext.current
+    var quiet by remember { mutableStateOf(settings.quiet) }
+    var volumeOn by remember { mutableStateOf(VolumeKeyService.enabled(context)) }
+    // Back from Android's accessibility settings: look again.
+    LifecycleResumeEffect(Unit) {
+        volumeOn = VolumeKeyService.enabled(context)
+        onPauseOrDispose { }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.recording_title), style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.quiet_title), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.quiet_hint), style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(
+                checked = quiet,
+                onCheckedChange = {
+                    quiet = it
+                    settings.quiet = it
+                }
+            )
+        }
+        Text(stringResource(R.string.volume_title), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.volume_hint), style = MaterialTheme.typography.bodySmall)
+        Text(
+            stringResource(if (volumeOn) R.string.volume_on else R.string.volume_off),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (volumeOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(
+            onClick = {
+                context.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        ) { Text(stringResource(R.string.volume_open)) }
     }
 }
 

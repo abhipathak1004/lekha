@@ -13,6 +13,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import app.lekha.core.RecordingMode
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +24,7 @@ data class RecorderStatus(
     /** [SystemClock.elapsedRealtime] when recording started. */
     val startedAt: Long = 0,
     val levelDbfs: Float = -90f,
+    val mode: RecordingMode = RecordingMode.DEFAULT,
     val silenced: Boolean = false,
     /** How many moments have been marked in this recording. */
     val marks: Int = 0,
@@ -39,11 +41,23 @@ class RecordingService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        live = this
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> start()
 
             ACTION_STOP -> finish(null)
+
+            ACTION_MODE -> {
+                val mode = RecordingMode.fromId(intent.getStringExtra(EXTRA_MODE))
+                recorder?.setMode(mode)
+                state.update { it.copy(mode = mode) }
+                if (recorder == null) stopSelf()
+            }
 
             ACTION_MARK -> {
                 mark()
@@ -59,16 +73,23 @@ class RecordingService : Service() {
     private fun start() {
         if (recorder != null) return
         val file = Recordings.newFile(this)
+        val mode = Settings(this).recordingMode
         val main = Handler(Looper.getMainLooper())
         try {
             startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             val next = Recorder(
+                context = this,
                 file = file,
+                mode = mode,
                 onLevel = { level -> state.update { it.copy(levelDbfs = level) } },
                 onSilenced = { silenced -> state.update { it.copy(silenced = silenced) } },
                 onFailure = { main.post { finish(R.string.error_write) } }
             )
-            state.value = RecorderStatus(file = file, startedAt = SystemClock.elapsedRealtime())
+            state.value = RecorderStatus(
+                file = file,
+                startedAt = SystemClock.elapsedRealtime(),
+                mode = mode
+            )
             next.start()
             recorder = next
             wakeLock = getSystemService(PowerManager::class.java)
@@ -105,6 +126,7 @@ class RecordingService : Service() {
     }
 
     override fun onDestroy() {
+        if (live === this) live = null
         release()
         state.update { RecorderStatus(error = it.error) }
         super.onDestroy()
@@ -113,6 +135,13 @@ class RecordingService : Service() {
     private fun notification(): Notification {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.channel_recording), NotificationManager.IMPORTANCE_LOW)
+                .apply {
+                    // Silent whatever the user's other settings are.
+                    setSound(null, null)
+                    enableVibration(false)
+                    enableLights(false)
+                    setShowBadge(false)
+                }
         )
         val open = PendingIntent.getActivity(
             this,
@@ -138,6 +167,7 @@ class RecordingService : Service() {
             .setContentIntent(open)
             .setUsesChronometer(true)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(Notification.Action.Builder(null, getString(R.string.mark_moment), mark).build())
             .addAction(Notification.Action.Builder(null, getString(R.string.stop), stop).build())
@@ -148,9 +178,25 @@ class RecordingService : Service() {
         private const val ACTION_START = "app.lekha.START"
         private const val ACTION_STOP = "app.lekha.STOP"
         private const val ACTION_MARK = "app.lekha.MARK"
+        private const val ACTION_MODE = "app.lekha.MODE"
+        private const val EXTRA_MODE = "mode"
         private const val CHANNEL = "recording"
         private const val NOTIFICATION_ID = 1
         private const val MAX_WAKE_MILLIS = 6 * 60 * 60 * 1000L
+
+        /** The running service, so the accessibility service can stop it without an Intent. */
+        @Volatile
+        private var live: RecordingService? = null
+
+        /**
+         * Stops a recording that is running. Works from the background, because it needs no
+         * Intent: the service is in this same process.
+         */
+        fun requestStop(): Boolean {
+            val service = live ?: return false
+            Handler(Looper.getMainLooper()).post { service.finish(null) }
+            return true
+        }
 
         private val state = MutableStateFlow(RecorderStatus())
         val status = state.asStateFlow()
@@ -161,6 +207,15 @@ class RecordingService : Service() {
         /** Must be called while the app is on screen (an Android rule). */
         fun start(context: Context) {
             context.startForegroundService(intent(context, ACTION_START))
+        }
+
+        /** Remembers the mode, and changes it right away if a recording is running. */
+        fun setMode(context: Context, mode: RecordingMode) {
+            Settings(context).recordingMode = mode
+            state.update { it.copy(mode = mode) }
+            if (state.value.recording) {
+                context.startService(intent(context, ACTION_MODE).putExtra(EXTRA_MODE, mode.id))
+            }
         }
 
         fun mark(context: Context) {

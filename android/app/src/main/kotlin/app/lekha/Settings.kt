@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.edit
+import app.lekha.core.RecordingMode
 import app.lekha.core.ai.Gemini
 import app.lekha.core.ai.OpenAiCompatible
 import app.lekha.core.mac.MacAddress
@@ -42,6 +43,19 @@ class Settings(context: Context) {
     var wordFixes: String
         get() = preferences.getString("fixes", "").orEmpty()
         set(value) = preferences.edit { putString("fixes", value) }
+
+    /** How the phone listens: Online call, Room or Just me. The last pick is remembered. */
+    var recordingMode: RecordingMode
+        get() = RecordingMode.fromId(preferences.getString("recording_mode", null))
+        set(value) = preferences.edit { putString("recording_mode", value.id) }
+
+    /**
+     * Quiet recording: no sounds, no vibration and no pop-ups from the app while it records, and
+     * nothing that takes over the screen. Android's own notification and microphone dot stay.
+     */
+    var quiet: Boolean
+        get() = preferences.getBoolean("quiet", true)
+        set(value) = preferences.edit { putBoolean("quiet", value) }
 
     /** Show Hindi transcripts in Roman letters. */
     var roman: Boolean

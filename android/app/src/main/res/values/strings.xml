@@ -74,7 +74,8 @@
     <string name="api_key">API key</string>
     <string name="save_key">Save key</string>
     <string name="remove_key">Remove key</string>
-    <string name="record_hint">Tap to record. Play the meeting on the laptop speakers.</string>
+    <string name="record_hint_short">Tap to record</string>
+    <string name="ready_for_you">Ready for you</string>
     <string name="recent">Recent meetings</string>
     <string name="empty_meetings">No meetings yet</string>
     <string name="empty_meetings_hint">Tap the microphone to record your first one. Audio stays on this phone.</string>
@@ -331,4 +332,25 @@
     <string name="mac_status_ready">Your Mac has written notes for this meeting.</string>
     <string name="mac_status_failed">Your Mac did not finish: %1$s. The recording is still on this phone, so you can transcribe it here.</string>
     <string name="mac_review">Review the notes</string>
+
+    <string name="mode_online">Online call</string>
+    <string name="mode_room">Room</string>
+    <string name="mode_me">Just me</string>
+    <string name="mode_label">Recording mode</string>
+    <string name="mode_online_tip">Put the phone near your laptop speakers. Your voice is recorded too.</string>
+    <string name="mode_room_tip">Lay the phone flat in the middle of the table.</string>
+    <string name="mode_me_tip">Keeps only your voice, for notes and practice.</string>
+    <string name="mode_online_now">Hearing you and the laptop. Keep the phone near its speakers.</string>
+    <string name="mode_room_now">Picking up the whole table. Keep the phone in the middle.</string>
+    <string name="mode_me_now">Keeping only your voice and dropping the rest.</string>
+    <string name="recording_title">Recording and buttons</string>
+    <string name="quiet_title">Quiet recording</string>
+    <string name="quiet_hint">No sounds, no vibration and no pop-ups from Lekha while it records. Android still shows its notification and the microphone dot.</string>
+    <string name="volume_title">Double-press volume down</string>
+    <string name="volume_hint">Press volume down twice to start or stop recording, with a short buzz. The first press still lowers the volume. Switch it on once in Android\'s accessibility settings; Lekha only sees the volume-down button.</string>
+    <string name="volume_on">The volume button is switched on.</string>
+    <string name="volume_off">Not switched on yet.</string>
+    <string name="volume_open">Open accessibility settings</string>
+    <string name="volume_service_label">Lekha volume button</string>
+    <string name="volume_service_description">Lets Lekha notice two presses of the volume-down button, to start or stop recording. It does not read the screen or collect anything.</string>
 </resources>

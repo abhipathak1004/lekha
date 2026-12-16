@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "LekhaMac"
 private const val CHANNEL = "mac_notes"
+private const val CHANNEL_QUIET = "mac_notes_quiet"
 private const val NOTIFY_ID = 1002
 private const val CONNECT_MILLIS = 15_000
 private const val LOCAL_CONNECT_MILLIS = 2_500
@@ -147,11 +148,14 @@ object MacSync {
 
     internal fun notifyReady(context: Context, count: Int) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        // Quiet recording: no sound and no pop-up over what the user is doing.
+        val quiet = Settings(context).quiet
+        val channel = if (quiet) CHANNEL_QUIET else CHANNEL
         manager.createNotificationChannel(
             NotificationChannel(
-                CHANNEL,
+                channel,
                 context.getString(R.string.channel_mac),
-                NotificationManager.IMPORTANCE_DEFAULT
+                if (quiet) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_DEFAULT
             )
         )
         val open = PendingIntent.getActivity(
@@ -162,7 +166,7 @@ object MacSync {
         )
         manager.notify(
             NOTIFY_ID,
-            android.app.Notification.Builder(context, CHANNEL)
+            android.app.Notification.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_recording)
                 .setContentTitle(context.getString(R.string.mac_notes_ready))
                 .setContentText(context.resources.getQuantityString(R.plurals.mac_notes_ready_text, count, count))

@@ -3,27 +3,35 @@ package app.lekha
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -32,11 +40,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.io.File
@@ -61,17 +74,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // A rotation or a return from the background must not repeat the request.
         if (savedInstanceState == null) launch = launchFrom(intent)
-        enableEdgeToEdge()
+        // Dark bars with light icons, to match the dark look.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         if (savedInstanceState == null) Recordings.repair(this, RecordingService.status.value.file)
         if (savedInstanceState == null) {
             MacSync.schedule(this)
             MacSync.fetchNow(this)
         }
         setContent {
-            val context = LocalContext.current
-            val colors =
-                if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            MaterialTheme(colorScheme = colors) {
+            LekhaTheme {
                 LekhaApp(launch, onHandled = { launch = Launch() })
             }
         }
@@ -159,21 +173,9 @@ private fun LekhaApp(launch: Launch, onHandled: () -> Unit) {
         )
     }
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = {
-            if (meeting == null) {
-                NavigationBar {
-                    Page.entries.forEach {
-                        NavigationBarItem(
-                            selected = page == it,
-                            onClick = { page = it },
-                            icon = { Icon(painterResource(it.icon), contentDescription = null) },
-                            label = { Text(stringResource(it.title)) }
-                        )
-                    }
-                }
-            }
-        }
+        bottomBar = { if (meeting == null) FloatingBar(page) { page = it } }
     ) { insets ->
         Box(modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding()) {
             when {
@@ -212,6 +214,56 @@ private fun LekhaApp(launch: Launch, onHandled: () -> Unit) {
                 page == Page.TASKS -> TasksScreen(tasks)
 
                 else -> SettingsScreen()
+            }
+        }
+    }
+}
+
+/** The tab bar: a rounded bar that floats above the content. Every target is at least 44 dp. */
+@Composable
+private fun FloatingBar(selected: Page, onSelect: (Page) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+            .height(68.dp),
+        shape = RoundedCornerShape(26.dp),
+        color = colors.surfaceContainerHigh,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        shadowElevation = 8.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp).selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceAround
+        ) {
+            Page.entries.forEach { page ->
+                val on = page == selected
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 2.dp)
+                        .height(56.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (on) colors.surfaceContainerHighest else Color.Transparent)
+                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(page) }),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        painterResource(page.icon),
+                        contentDescription = null,
+                        tint = if (on) colors.primary else colors.outline
+                    )
+                    Text(
+                        stringResource(page.title),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (on) colors.onSurface else colors.outline,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

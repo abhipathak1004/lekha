@@ -1,11 +1,19 @@
 package app.lekha
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioRecordingConfiguration
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AudioEffect
+import android.media.audiofx.AutomaticGainControl
+import android.media.audiofx.NoiseSuppressor
+import app.lekha.core.Gain
+import app.lekha.core.MicInput
+import app.lekha.core.RecordingMode
 import app.lekha.core.Wav
 import app.lekha.core.WavWriter
 import java.io.File
@@ -16,16 +24,27 @@ import kotlin.concurrent.thread
 /**
  * Reads the microphone on its own thread into a WAV file.
  *
- * The source is VOICE_RECOGNITION, which is meant for speech recognition. The
- * call-oriented source is avoided because its echo cancellation could remove
- * the very laptop audio this app wants to hear.
+ * What the phone listens for depends on the [RecordingMode]: which input to open, whether
+ * the phone's own noise suppression, gain control and echo cancellation are on, and how
+ * much software gain to add. The mode can change while recording; the microphone is then
+ * reopened (a gap of well under a second) and the same file carries on.
  */
 class Recorder(
+    context: Context,
     private val file: File,
+    mode: RecordingMode,
     private val onLevel: (Float) -> Unit,
     private val onSilenced: (Boolean) -> Unit,
     private val onFailure: () -> Unit
 ) {
+    private val audioManager = context.getSystemService(AudioManager::class.java)
+
+    @Volatile
+    private var mode = mode
+
+    @Volatile
+    private var pending: RecordingMode? = null
+
     @Volatile
     private var running = false
 
@@ -35,7 +54,16 @@ class Recorder(
     /** How far into the audio file recording has got, in seconds. */
     fun positionSeconds(): Long = samples / Wav.SAMPLE_RATE
     private var worker: Thread? = null
+
+    @Volatile
     private var record: AudioRecord? = null
+
+    private class Open(val audio: AudioRecord, val effects: List<AudioEffect>) {
+        fun release() {
+            effects.forEach { it.release() }
+            audio.release()
+        }
+    }
 
     private val callbackThread = Executor { it.run() }
     private val callback = object : AudioManager.AudioRecordingCallback() {
@@ -46,9 +74,50 @@ class Recorder(
         }
     }
 
+    /** Asks for another mode. Takes effect within a moment. */
+    fun setMode(next: RecordingMode) {
+        if (next != mode) pending = next
+    }
+
     /** @throws IOException or [IllegalStateException] if recording cannot start. */
     @SuppressLint("MissingPermission") // The caller checks RECORD_AUDIO first.
     fun start() {
+        var writer: WavWriter? = null
+        var open: Open? = null
+        try {
+            open = open(mode)
+            writer = WavWriter(file)
+            open.audio.startRecording()
+            check(open.audio.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "the microphone is busy" }
+        } catch (e: Exception) {
+            writer?.close()
+            file.delete()
+            open?.release()
+            record = null
+            throw e
+        }
+        running = true
+        val first = checkNotNull(open)
+        val output = checkNotNull(writer)
+        worker = thread(name = "recorder") { copy(first, output) }
+    }
+
+    private fun source(input: MicInput): Int? = when (input) {
+        MicInput.UNPROCESSED ->
+            if (audioManager.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true") {
+                MediaRecorder.AudioSource.UNPROCESSED
+            } else {
+                null
+            }
+
+        MicInput.MIC -> MediaRecorder.AudioSource.MIC
+
+        MicInput.VOICE_RECOGNITION -> MediaRecorder.AudioSource.VOICE_RECOGNITION
+    }
+
+    /** Opens the first input of the mode that works and sets the phone's own cleaning as the mode says. */
+    @SuppressLint("MissingPermission")
+    private fun open(mode: RecordingMode): Open {
         val minimum = AudioRecord.getMinBufferSize(
             Wav.SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
@@ -60,45 +129,82 @@ class Recorder(
             .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
             .build()
-        val audio = AudioRecord.Builder()
-            .setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
-            .setAudioFormat(format)
-            // Several seconds of slack, so a busy phone does not drop audio.
-            .setBufferSizeInBytes(maxOf(minimum, Wav.SAMPLE_RATE * 2 * 4))
-            .build()
-        var writer: WavWriter? = null
-        try {
-            check(audio.state == AudioRecord.STATE_INITIALIZED) { "the microphone could not be opened" }
-            writer = WavWriter(file)
+        for (input in mode.inputs) {
+            val source = source(input) ?: continue
+            val audio = try {
+                AudioRecord.Builder()
+                    .setAudioSource(source)
+                    .setAudioFormat(format)
+                    // Several seconds of slack, so a busy phone does not drop audio.
+                    .setBufferSizeInBytes(maxOf(minimum, Wav.SAMPLE_RATE * 2 * 4))
+                    .build()
+            } catch (_: UnsupportedOperationException) {
+                continue
+            }
+            if (audio.state != AudioRecord.STATE_INITIALIZED) {
+                audio.release()
+                continue
+            }
             audio.registerAudioRecordingCallback(callbackThread, callback)
             record = audio
-            audio.startRecording()
-            check(audio.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "the microphone is busy" }
-        } catch (e: Exception) {
-            writer?.close()
-            file.delete()
-            audio.release()
-            record = null
-            throw e
+            return Open(audio, tune(audio.audioSessionId, mode))
         }
-
-        running = true
-        val output = checkNotNull(writer)
-        worker = thread(name = "recorder") { copy(audio, output) }
+        throw IllegalStateException("the microphone could not be opened")
     }
 
-    private fun copy(audio: AudioRecord, writer: WavWriter) {
+    /** Switches the phone's noise suppression, gain control and echo cancellation to what the mode wants. */
+    private fun tune(session: Int, mode: RecordingMode): List<AudioEffect> {
+        val effects = mutableListOf<AudioEffect>()
+        fun add(effect: AudioEffect?, on: Boolean) {
+            effect ?: return
+            // Set explicitly either way: "off" must be asked for, the default may be on.
+            effect.enabled = on
+            effects += effect
+        }
+        if (NoiseSuppressor.isAvailable()) add(NoiseSuppressor.create(session), mode.noiseSuppression)
+        if (AutomaticGainControl.isAvailable()) add(AutomaticGainControl.create(session), mode.autoGain)
+        if (AcousticEchoCanceler.isAvailable()) add(AcousticEchoCanceler.create(session), mode.echoCancellation)
+        return effects
+    }
+
+    private fun close(open: Open) {
+        open.audio.unregisterAudioRecordingCallback(callback)
+        try {
+            open.audio.stop()
+        } catch (_: IllegalStateException) {
+            // Already stopped.
+        }
+        open.release()
+    }
+
+    private fun copy(first: Open, writer: WavWriter) {
+        var current = first
         val buffer = ShortArray(Wav.SAMPLE_RATE / 10)
         var blocks = 0
         var failed = false
         try {
             writer.use {
                 while (running) {
-                    val count = audio.read(buffer, 0, buffer.size)
+                    val next = pending
+                    if (next != null) {
+                        pending = null
+                        close(current)
+                        record = null
+                        try {
+                            current = open(next)
+                            mode = next
+                        } catch (_: Exception) {
+                            // Carry on with the mode that worked.
+                            current = open(mode)
+                        }
+                        current.audio.startRecording()
+                    }
+                    val count = current.audio.read(buffer, 0, buffer.size)
                     if (count < 0) {
                         failed = running
                         break
                     }
+                    Gain.apply(buffer, count, mode.gainDb)
                     it.write(buffer, count)
                     samples += count
                     onLevel(Wav.peakDbfs(buffer, count))
@@ -108,18 +214,24 @@ class Recorder(
             }
         } catch (_: IOException) {
             failed = true
+        } catch (_: IllegalStateException) {
+            failed = true
         }
+        close(current)
+        record = null
         if (failed) onFailure()
     }
 
     /** Finish the file. Safe to call more than once. */
     fun stop() {
-        val audio = record ?: return
+        val thread = worker ?: return
         running = false
-        audio.unregisterAudioRecordingCallback(callback)
-        audio.stop() // unblocks a pending read
-        worker?.join()
-        audio.release()
-        record = null
+        try {
+            record?.stop() // unblocks a pending read
+        } catch (_: IllegalStateException) {
+            // Already stopped.
+        }
+        thread.join()
+        worker = null
     }
 }

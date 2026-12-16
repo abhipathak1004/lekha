@@ -7,8 +7,13 @@ import android.os.SystemClock
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,19 +22,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,29 +45,43 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lekha.core.MeetingStep
+import app.lekha.core.RecordingMode
 import app.lekha.core.meetingStep
 import java.io.File
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
 private val PERMISSIONS = arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
 private const val PREFERENCES = "lekha"
 private const val CONSENT_SEEN = "consent_seen"
+private const val LEVEL_BARS = 28
 
-/** The home screen: one large record button, then recent meetings. */
+/** The home screen: the record button and mode, what is ready for you, then recent meetings. */
 @Composable
 fun RecordScreen(
     meetings: List<MeetingSummary>,
@@ -77,6 +95,8 @@ fun RecordScreen(
     val modelInstalled = remember(status.file, transcription.file) { SpeechModel.installed(context) }
     var askConsent by rememberSaveable { mutableStateOf(false) }
     var denied by rememberSaveable { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(Settings(context).recordingMode) }
+    val mode = if (status.recording) status.mode else picked
 
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         denied = !hasPermissions(context)
@@ -104,12 +124,27 @@ fun RecordScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium) }
         item {
-            Recorder(
+            Column {
+                Text(
+                    LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMM")).uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+            }
+        }
+        item {
+            RecordCard(
                 status = status,
+                mode = mode,
+                onMode = {
+                    picked = it
+                    RecordingService.setMode(context, it)
+                },
                 onStart = {
                     if (context.preferences().getBoolean(CONSENT_SEEN, false)) record() else askConsent = true
                 },
@@ -124,46 +159,39 @@ fun RecordScreen(
             item { EmptyState(stringResource(R.string.empty_meetings), stringResource(R.string.empty_meetings_hint)) }
         } else {
             meetings.firstOrNull()?.takeIf { it.openTasks > 0 }?.let { last ->
-                item {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            onOpen(last.file, MeetingTab.TASKS)
-                        }.padding(top = 8.dp)
-                    ) {
-                        Text(
-                            stringResource(R.string.still_open_from, last.title),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorsPrimary()
-                        )
-                        Text(pluralStringResource(R.plurals.open_tasks, last.openTasks, last.openTasks))
-                    }
-                }
+                item { ReadyTile(last) { onOpen(last.file, MeetingTab.TASKS) } }
             }
             item {
-                Text(
-                    stringResource(R.string.recent),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
-                )
+                Text(stringResource(R.string.recent), style = MaterialTheme.typography.titleMedium)
             }
             if (!modelInstalled) item { Warning(stringResource(R.string.model_missing)) }
-            items(meetings, key = { it.file.name }) { meeting ->
-                val step = meetingStep(
-                    transcribing = transcription.file == meeting.file,
-                    hasTranscript = meeting.hasTranscript,
-                    hasNotes = meeting.hasNotes,
-                    openTasks = meeting.openTasks,
-                    totalTasks = meeting.totalTasks
-                )
-                MeetingRow(
-                    meeting = meeting,
-                    step = step,
-                    // Not while recording: capture comes first.
-                    canTranscribe = modelInstalled && !status.recording && !transcription.running,
-                    onOpen = { onOpen(meeting.file, it) },
-                    onTranscribe = { TranscriptionService.start(context, meeting.file) }
-                )
-                HorizontalDivider()
+            item {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, LekhaColors.Border)
+                ) {
+                    Column {
+                        meetings.forEachIndexed { index, meeting ->
+                            val step = meetingStep(
+                                transcribing = transcription.file == meeting.file,
+                                hasTranscript = meeting.hasTranscript,
+                                hasNotes = meeting.hasNotes,
+                                openTasks = meeting.openTasks,
+                                totalTasks = meeting.totalTasks
+                            )
+                            if (index > 0) HorizontalDivider(color = LekhaColors.Border)
+                            MeetingRow(
+                                meeting = meeting,
+                                step = step,
+                                // Not while recording: capture comes first.
+                                canTranscribe = modelInstalled && !status.recording && !transcription.running,
+                                onOpen = { onOpen(meeting.file, it) },
+                                onTranscribe = { TranscriptionService.start(context, meeting.file) }
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -183,9 +211,15 @@ fun RecordScreen(
     }
 }
 
-/** The record button, and while recording, the time and input level. */
+/** The record button with the mode switch under it. While recording: the time, the level, Mark and Stop. */
 @Composable
-private fun Recorder(status: RecorderStatus, onStart: () -> Unit, onStop: () -> Unit) {
+private fun RecordCard(
+    status: RecorderStatus,
+    mode: RecordingMode,
+    onMode: (RecordingMode) -> Unit,
+    onStart: () -> Unit,
+    onStop: () -> Unit
+) {
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(status.startedAt, status.recording) {
         while (status.recording) {
@@ -193,51 +227,55 @@ private fun Recorder(status: RecorderStatus, onStart: () -> Unit, onStop: () -> 
             delay(500)
         }
     }
-    val label = stringResource(if (status.recording) R.string.stop else R.string.record)
-    val levelLabel = stringResource(R.string.level)
-    val colors = MaterialTheme.colorScheme
-
+    val recording = status.recording
+    val context = LocalContext.current
+    val quiet = remember { Settings(context).quiet }
+    val background = if (recording) {
+        Brush.radialGradient(listOf(LekhaColors.RecordingDeep, Color.Black), radius = 700f)
+    } else {
+        Brush.radialGradient(listOf(LekhaColors.HeroTop, LekhaColors.HeroMiddle, LekhaColors.Surface), radius = 900f)
+    }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(background)
+            .border(
+                1.dp,
+                if (recording) LekhaColors.RecordingDeep else LekhaColors.HeroBorder,
+                RoundedCornerShape(28.dp)
+            )
+            .padding(horizontal = 16.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        FilledIconButton(
-            onClick = if (status.recording) onStop else onStart,
-            shape = CircleShape,
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = if (status.recording) colors.error else colors.primary,
-                contentColor = if (status.recording) colors.onError else colors.onPrimary
-            ),
-            modifier = Modifier.size(128.dp).semantics { contentDescription = label }
-        ) {
-            Icon(
-                painterResource(if (status.recording) R.drawable.ic_stop else R.drawable.ic_mic),
-                contentDescription = null,
-                modifier = Modifier.size(56.dp)
-            )
-        }
-        if (status.recording) {
+        if (recording) {
             val seconds = ((now - status.startedAt) / 1000).coerceAtLeast(0)
+            val levelLabel = stringResource(R.string.level)
             Text(
-                "${stringResource(R.string.recording)}  ${DateUtils.formatElapsedTime(seconds)}",
-                style = MaterialTheme.typography.titleLarge
+                stringResource(R.string.recording),
+                style = MaterialTheme.typography.labelLarge,
+                color = LekhaColors.RecordingSoft
             )
-            LinearProgressIndicator(
-                // -60 dBFS and below shows as empty.
-                progress = { ((status.levelDbfs + 60f) / 60f).coerceIn(0f, 1f) },
-                modifier = Modifier.width(200.dp).semantics { contentDescription = levelLabel }
+            Text(
+                DateUtils.formatElapsedTime(seconds),
+                style = MaterialTheme.typography.displayMedium,
+                fontSize = 56.sp
             )
+            LevelBars(status.levelDbfs, Modifier.semantics { contentDescription = levelLabel })
             if (status.silenced) Warning(stringResource(R.string.silenced))
-            val haptics = LocalHapticFeedback.current
-            val context = LocalContext.current
-            OutlinedButton(
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                    RecordingService.mark(context)
-                },
-                modifier = Modifier.fillMaxWidth().height(56.dp)
-            ) { Text(stringResource(R.string.mark_moment)) }
+        } else {
+            RecordButton(onClick = onStart, label = stringResource(R.string.record))
+            Text(stringResource(R.string.record_hint_short), style = MaterialTheme.typography.titleMedium)
+        }
+        ModeSwitch(mode, onMode)
+        Text(
+            stringResource(modeTip(mode, recording)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        if (recording) {
             Text(
                 if (status.marks == 0) {
                     stringResource(R.string.mark_hint)
@@ -245,16 +283,200 @@ private fun Recorder(status: RecorderStatus, onStart: () -> Unit, onStop: () -> 
                     pluralStringResource(R.plurals.marked_count, status.marks, status.marks)
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant
-            )
-        } else {
-            Text(
-                stringResource(R.string.record_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
+            val haptics = LocalHapticFeedback.current
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RoundAction(
+                    label = stringResource(R.string.mark_moment),
+                    background = LekhaColors.AmberDeep,
+                    tint = LekhaColors.Amber,
+                    border = Color(0xFF5A4317),
+                    icon = R.drawable.ic_flag
+                ) {
+                    // Quiet recording: no buzz from the app.
+                    if (!quiet) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    RecordingService.mark(context)
+                }
+                StopButton(onStop)
+            }
         }
+    }
+}
+
+@Composable
+private fun RecordButton(onClick: () -> Unit, label: String) {
+    Box(
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .size(108.dp)
+            .drawBehind {
+                drawCircle(LekhaColors.Recording.copy(alpha = 0.06f), radius = size.minDimension / 2 + 22.dp.toPx())
+                drawCircle(LekhaColors.Recording.copy(alpha = 0.12f), radius = size.minDimension / 2 + 10.dp.toPx())
+            }
+            .clip(CircleShape)
+            .background(Brush.radialGradient(listOf(LekhaColors.RecordingSoft, LekhaColors.Recording)))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_mic),
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(44.dp)
+        )
+    }
+}
+
+@Composable
+private fun StopButton(onStop: () -> Unit) {
+    val label = stringResource(R.string.stop)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(
+            modifier = Modifier
+                .size(88.dp)
+                .clip(CircleShape)
+                .background(Brush.radialGradient(listOf(LekhaColors.RecordingSoft, LekhaColors.Recording)))
+                .clickable(role = Role.Button, onClick = onStop)
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)).background(Color.White))
+        }
+        Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun RoundAction(label: String, background: Color, tint: Color, border: Color, icon: Int, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(background)
+                .border(1.dp, border, CircleShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Online call, Room, Just me. One of three; the pick is remembered. */
+@Composable
+private fun ModeSwitch(mode: RecordingMode, onMode: (RecordingMode) -> Unit) {
+    val group = stringResource(R.string.mode_label)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(LekhaColors.Background)
+            .border(1.dp, LekhaColors.BorderStrong, RoundedCornerShape(18.dp))
+            .padding(4.dp)
+            .selectableGroup()
+            .semantics { contentDescription = group },
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        RecordingMode.entries.forEach { entry ->
+            val on = entry == mode
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .selectable(selected = on, role = Role.RadioButton, onClick = { onMode(entry) }),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    stringResource(modeLabel(entry)),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+private fun modeLabel(mode: RecordingMode) = when (mode) {
+    RecordingMode.ONLINE_CALL -> R.string.mode_online
+    RecordingMode.ROOM -> R.string.mode_room
+    RecordingMode.JUST_ME -> R.string.mode_me
+}
+
+private fun modeTip(mode: RecordingMode, recording: Boolean) = when (mode) {
+    RecordingMode.ONLINE_CALL -> if (recording) R.string.mode_online_now else R.string.mode_online_tip
+    RecordingMode.ROOM -> if (recording) R.string.mode_room_now else R.string.mode_room_tip
+    RecordingMode.JUST_ME -> if (recording) R.string.mode_me_now else R.string.mode_me_tip
+}
+
+/** The last few seconds of input level, as bars. */
+@Composable
+private fun LevelBars(levelDbfs: Float, modifier: Modifier = Modifier) {
+    var history by remember { mutableStateOf(List(LEVEL_BARS) { 0f }) }
+    LaunchedEffect(levelDbfs) {
+        // -60 dBFS and below shows as the smallest bar.
+        val level = ((levelDbfs + 60f) / 60f).coerceIn(0f, 1f)
+        history = history.drop(1) + level
+    }
+    val accent = MaterialTheme.colorScheme.primary
+    Canvas(modifier.fillMaxWidth().height(64.dp)) {
+        val gap = 4.dp.toPx()
+        val width = (size.width - gap * (LEVEL_BARS - 1)) / LEVEL_BARS
+        history.forEachIndexed { i, level ->
+            val h = (8.dp.toPx() + level * (size.height - 8.dp.toPx()))
+            drawRoundRect(
+                color = accent,
+                topLeft = Offset(i * (width + gap), (size.height - h) / 2),
+                size = Size(width, h),
+                cornerRadius = CornerRadius(width / 2)
+            )
+        }
+    }
+}
+
+/** What to do next with the latest meeting that still has to-dos open. */
+@Composable
+private fun ReadyTile(meeting: MeetingSummary, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF3A2A10), Color(0xFF1B1710))))
+            .border(1.dp, Color(0xFF5A4317), RoundedCornerShape(22.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            stringResource(R.string.ready_for_you).uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFFFCD34D)
+        )
+        Text(
+            stringResource(R.string.still_open_from, meeting.title),
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            pluralStringResource(R.plurals.open_tasks, meeting.openTasks, meeting.openTasks),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFFE7D9B8)
+        )
     }
 }
 
