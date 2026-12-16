@@ -13,7 +13,7 @@ import sys
 import time
 
 from . import config as config_module
-from . import db, notes, speech
+from . import audio, db, notes, speech
 
 log = logging.getLogger("lekha.worker")
 POLL_SECONDS = 5
@@ -37,14 +37,21 @@ def transcribe_queued(config, jobs: db.Jobs, loader=speech.load, transcribe=spee
     try:
         for job in queued:
             jobs.update(job["id"], status=db.TRANSCRIBING)
+            tidy = job["audio_path"]
             try:
-                text = transcribe(model, job["audio_path"])
+                # The speech model hears a tidied copy; the original stays as it was.
+                if config.clean_audio:
+                    tidy = audio.prepare(job["audio_path"])
+                text = transcribe(model, tidy)
                 jobs.update(job["id"], status=db.TRANSCRIBED, transcript=text, error="")
                 if config.delete_audio_after:
                     _remove(job["audio_path"])
+                    _remove(tidy)
             except Exception as error:  # noqa: BLE001 - a bad file must not stop the queue
                 log.warning("transcription failed for %s: %s", job["id"], type(error).__name__)
                 jobs.update(job["id"], status=db.FAILED, error=f"transcription: {type(error).__name__}")
+                if tidy != job["audio_path"]:
+                    _remove(tidy)
     finally:
         # Free the model before anything else runs.
         model.close()

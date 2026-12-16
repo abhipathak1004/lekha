@@ -25,6 +25,8 @@ class Config:
     model_folder: str = str(Path.home() / "Developer" / "lekha-asr-test" / "models" / "tara")
     claude_model: str = ""  # empty: whatever the Mac's Claude login uses by default
     delete_audio_after: bool = True
+    # Even out loudness and mute long silences before the speech model. The original is kept.
+    clean_audio: bool = True
     max_upload_mb: int = 600
 
     @property
