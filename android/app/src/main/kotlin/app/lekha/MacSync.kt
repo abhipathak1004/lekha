@@ -22,6 +22,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -30,6 +31,7 @@ private const val TAG = "LekhaMac"
 private const val CHANNEL = "mac_notes"
 private const val NOTIFY_ID = 1002
 private const val CONNECT_MILLIS = 15_000
+private const val LOCAL_CONNECT_MILLIS = 2_500
 private const val READ_MILLIS = 60_000
 private const val UPLOAD_READ_MILLIS = 10 * 60_000
 private const val MAX_ATTEMPTS = 20
@@ -79,10 +81,48 @@ object MacSync {
         }
     }
 
-    internal fun connect(settings: Settings, path: String, method: String): HttpURLConnection? {
-        val address = settings.mac() ?: return null
+    /** Which way to the Mac worked: its base address and whether it is the home-network one. */
+    internal class Route(val base: String, val local: Boolean)
+
+    /**
+     * The home-network address is tried first, then Tailscale. An address is used only after it has
+     * answered a fresh challenge that only the Mac, holding the token, can answer; until then neither
+     * the token nor any audio is sent to it.
+     */
+    internal fun route(settings: Settings): Route? {
         val token = settings.macToken() ?: return null
-        val connection = URL(address.baseUrl + path).openConnection() as HttpURLConnection
+        val candidates = listOfNotNull(
+            settings.macLocalAddress()?.let { Route(it.baseUrl, true) },
+            settings.mac()?.let { Route(it.baseUrl, false) }
+        )
+        for (candidate in candidates) {
+            val nonce = UUID.randomUUID().toString().replace("-", "")
+            val connection = try {
+                URL("${candidate.base}/v1/hello?nonce=$nonce").openConnection() as HttpURLConnection
+            } catch (_: IOException) {
+                continue
+            }
+            try {
+                connection.connectTimeout = if (candidate.local) LOCAL_CONNECT_MILLIS else CONNECT_MILLIS
+                connection.readTimeout = READ_MILLIS
+                connection.instanceFollowRedirects = false
+                if (connection.responseCode != 200) continue
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                if (MacLink.verifyHello(body, token, nonce)) return candidate
+            } catch (_: IOException) {
+                // Not reachable this way; try the next.
+            } finally {
+                connection.disconnect()
+            }
+        }
+        return null
+    }
+
+    /** Null if the Mac cannot be reached or proved to be the Mac. */
+    internal fun connect(settings: Settings, path: String, method: String): HttpURLConnection? {
+        val token = settings.macToken() ?: return null
+        val route = route(settings) ?: return null
+        val connection = URL(route.base + path).openConnection() as HttpURLConnection
         connection.requestMethod = method
         connection.connectTimeout = CONNECT_MILLIS
         connection.readTimeout = READ_MILLIS
@@ -92,24 +132,16 @@ object MacSync {
         return connection
     }
 
-    /** Asks the Mac if it is there, for the Settings "Test" button. Returns a message resource. */
+    /** For the Settings "Test" button: which way reached the Mac, as a message resource. */
     suspend fun test(context: Context): Int = withContext(Dispatchers.IO) {
         val settings = Settings(context)
-        val connection = try {
-            connect(settings, "/v1/health", "GET")
-        } catch (_: IOException) {
-            null
-        } ?: return@withContext R.string.mac_test_incomplete
-        try {
-            when (connection.responseCode) {
-                200 -> R.string.mac_test_ok
-                401 -> R.string.mac_test_token
-                else -> R.string.mac_test_failed
-            }
-        } catch (_: IOException) {
-            R.string.mac_test_failed
-        } finally {
-            connection.disconnect()
+        if (settings.macToken() == null || (settings.mac() == null && settings.macLocalAddress() == null)) {
+            return@withContext R.string.mac_test_incomplete
+        }
+        when (route(settings)?.local) {
+            true -> R.string.mac_test_ok_local
+            false -> R.string.mac_test_ok_tailscale
+            null -> R.string.mac_test_failed
         }
     }
 

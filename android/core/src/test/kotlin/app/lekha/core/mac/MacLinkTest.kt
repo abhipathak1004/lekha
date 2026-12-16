@@ -29,6 +29,34 @@ class MacLinkTest {
     }
 
     @Test
+    fun `home network addresses are accepted, public ones are not`() {
+        assertEquals(MacAddress("192.168.88.2", 8787), MacAddress.parseLocal("192.168.88.2"))
+        assertEquals(MacAddress("10.0.0.5", 9000), MacAddress.parseLocal("10.0.0.5:9000"))
+        assertEquals(MacAddress("172.20.1.1", 8787), MacAddress.parseLocal("172.20.1.1"))
+        assertEquals(
+            MacAddress("abhisheks-macbook-pro.local", 8787),
+            MacAddress.parseLocal("Abhisheks-MacBook-Pro.local")
+        )
+        assertNull(MacAddress.parseLocal("8.8.8.8"))
+        assertNull(MacAddress.parseLocal("172.32.0.1"))
+        assertNull(MacAddress.parseLocal("192.168.300.1"))
+        assertNull(MacAddress.parseLocal("example.com"))
+        assertNull(MacAddress.parseLocal("192.168.1.1:99999"))
+        assertNull(MacAddress.parseLocal(""))
+    }
+
+    @Test
+    fun `the proof matches the server's`() {
+        // Same value the server's test computes with HMAC-SHA256.
+        val proof = MacLink.proof("secret", "abcdefgh12345678")
+        assertEquals("9ed9a2ce2c4d756b0b2ffdccc832f5827b93fe5b68d6e6690b1806841e5341e6", proof)
+        assertTrue(MacLink.verifyHello("""{"proof": "$proof"}""", "secret", "abcdefgh12345678"))
+        assertFalse(MacLink.verifyHello("""{"proof": "$proof"}""", "other", "abcdefgh12345678"))
+        assertFalse(MacLink.verifyHello("""{"proof": "$proof"}""", "secret", "another-nonce-1234"))
+        assertFalse(MacLink.verifyHello("nope", "secret", "abcdefgh12345678"))
+    }
+
+    @Test
     fun `results are read`() {
         val body = """{"now": 100.5, "results": [
             {"id": "2026-12-15_1000", "title": "t", "status": "done", "error": "", "finished": 99.0,

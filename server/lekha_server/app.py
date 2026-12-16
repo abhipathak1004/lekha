@@ -1,5 +1,7 @@
 """The web side: phone uploads, status, finished notes. Only reachable with the token."""
+import hashlib
 import hmac
+import ipaddress
 import logging
 import os
 import re
@@ -18,6 +20,34 @@ def create_app(config, jobs: db.Jobs) -> FastAPI:
     app = FastAPI(title="Lekha server", docs_url=None, redoc_url=None, openapi_url=None)
     audio_dir = config.data / "audio"
     audio_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    networks = [ipaddress.ip_network(n) for n in config.allowed_networks]
+
+    def allowed(host: str) -> bool:
+        try:
+            address = ipaddress.ip_address(host)
+        except ValueError:
+            return False
+        if getattr(address, "ipv4_mapped", None):
+            address = address.ipv4_mapped
+        return any(address in net for net in networks)
+
+    @app.middleware("http")
+    async def only_known_networks(request: Request, call_next):
+        client = request.client.host if request.client else ""
+        # "testclient" is Starlette's test client.
+        if client != "testclient" and not allowed(client):
+            return JSONResponse(status_code=403, content={"detail": "forbidden"})
+        return await call_next(request)
+
+    @app.get("/v1/hello")
+    def hello(nonce: str = ""):
+        """Lets the phone check that this really is its Mac before it sends the token or any audio:
+        the answer can only be made by someone who knows the token."""
+        if not (8 <= len(nonce) <= 64) or not nonce.isascii():
+            raise HTTPException(status_code=400)
+        proof = hmac.new(config.token.encode(), nonce.encode(), hashlib.sha256).hexdigest()
+        return {"proof": proof}
 
     def authorised(request: Request):
         given = request.headers.get("authorization", "")

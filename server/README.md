@@ -22,8 +22,17 @@ cd server
 The first run creates `~/.lekha-server/config.json` (mode 600) with a random token. It listens on
 127.0.0.1:8787 until `bind` is set to the Mac's Tailscale address.
 
+## Reaching it from the phone
+Set `"bind": "0.0.0.0"` in the config to serve the home network and Tailscale. Only loopback,
+home-network (10/8, 172.16/12, 192.168/16) and Tailscale (100.64/10, fd7a:115c:a1e0::/48) clients
+get an answer; any other address gets a 403 (`allowed_networks`). The phone tries the home address
+first, then the Tailscale name, and uses one only after it answers `GET /v1/hello?nonce=` with an
+HMAC of the nonce under the token, so the token and audio never go to a stranger who has the same
+home IP on another network.
+
 ## Not done yet (needs the developer's yes)
-Installing Tailscale, loading the two launchd files in `launchd/`, and `claude setup-token`.
+Loading the two launchd files in `launchd/`, and `claude setup-token`. Tailscale is approved; its
+installer needs the admin password, so the developer installs it.
 
 ## Tests
 `~/Developer/lekha-asr-test/.venv/bin/python -m pytest -q server/tests`

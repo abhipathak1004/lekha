@@ -11,9 +11,15 @@ HOME = Path(os.environ.get("LEKHA_SERVER_HOME", Path.home() / ".lekha-server"))
 @dataclass
 class Config:
     token: str
-    # Until Tailscale is set up this stays on the loopback address, so nothing else can reach it.
+    # Loopback until set up. Use "0.0.0.0" to serve the home network and Tailscale; `allowed_networks`
+    # then decides who is let in, so anything else (a public address) gets a 403.
     bind: str = "127.0.0.1"
     port: int = 8787
+    allowed_networks: tuple = (
+        "127.0.0.0/8", "::1/128",
+        "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fe80::/10",  # home and office networks
+        "100.64.0.0/10", "fd7a:115c:a1e0::/48",  # Tailscale
+    )
     # Which speech model to use. A different pick is a change here (see speech.py).
     speech_model: str = "tara"
     model_folder: str = str(Path.home() / "Developer" / "lekha-asr-test" / "models" / "tara")

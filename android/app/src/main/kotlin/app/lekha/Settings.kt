@@ -122,10 +122,17 @@ class Settings(context: Context) {
         get() = preferences.getString("mac_address", "").orEmpty()
         set(value) = preferences.edit { putString("mac_address", value.trim()) }
 
+    /** The Mac's address on the home network, tried first. Optional. */
+    var macLocal: String
+        get() = preferences.getString("mac_local", "").orEmpty()
+        set(value) = preferences.edit { putString("mac_local", value.trim()) }
+
     fun mac(): MacAddress? = MacAddress.parse(macAddress)
 
+    fun macLocalAddress(): MacAddress? = MacAddress.parseLocal(macLocal)
+
     /** Whether the switch is on and there is an address and a token to use. */
-    fun macReady(): Boolean = macOn && mac() != null && macToken() != null
+    fun macReady(): Boolean = macOn && (mac() != null || macLocalAddress() != null) && macToken() != null
 
     /** Where to ask the Mac for results next: the Mac's own clock at the last answer. */
     var macSince: Double

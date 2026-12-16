@@ -41,6 +41,25 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.client.get("/v1/health", headers={"Authorization": "Bearer nope"}).status_code, 401)
         self.assertEqual(self.client.get("/v1/health", headers=self.auth).status_code, 200)
 
+    def test_hello_proves_knowledge_of_the_token(self):
+        import hashlib
+        import hmac
+        answer = self.client.get("/v1/hello", params={"nonce": "abcdefgh12345678"})
+        self.assertEqual(answer.status_code, 200)
+        expected = hmac.new(b"secret", b"abcdefgh12345678", hashlib.sha256).hexdigest()
+        self.assertEqual(answer.json()["proof"], expected)
+        self.assertEqual(self.client.get("/v1/hello", params={"nonce": "short"}).status_code, 400)
+
+    def test_only_home_and_tailscale_addresses_get_in(self):
+        from lekha_server.app import create_app as make
+        app = make(self.config, self.jobs)
+        for host, code in [("192.168.88.7", 200), ("100.101.102.103", 200), ("10.1.2.3", 200),
+                           ("fd7a:115c:a1e0::1", 200), ("::ffff:192.168.1.9", 200),
+                           ("8.8.8.8", 403), ("2001:db8::1", 403), ("172.32.0.1", 403)]:
+            with self.subTest(host=host):
+                client = TestClient(app, client=(host, 5000))
+                self.assertEqual(client.get("/v1/hello", params={"nonce": "abcdefgh12345678"}).status_code, code)
+
     def test_upload_is_idempotent_and_checked(self):
         first = self.client.put("/v1/recordings/2026-12-15_100000", content=WAV, headers=self.auth)
         self.assertEqual(first.status_code, 202)

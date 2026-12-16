@@ -615,6 +615,8 @@ private fun MacSection(settings: Settings) {
     val scope = rememberCoroutineScope()
     var on by remember { mutableStateOf(settings.macOn) }
     var address by rememberSaveable { mutableStateOf(settings.macAddress) }
+    var local by rememberSaveable { mutableStateOf(settings.macLocal) }
+    val parsedLocal = MacAddress.parseLocal(local)
     val token = remember { TextFieldState() }
     var hasToken by remember { mutableStateOf(settings.macToken() != null) }
     var confirming by remember { mutableStateOf(false) }
@@ -625,6 +627,25 @@ private fun MacSection(settings: Settings) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.mac_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.mac_hint), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(
+            value = local,
+            onValueChange = {
+                local = it
+                settings.macLocal = it
+                message = null
+            },
+            label = { Text(stringResource(R.string.mac_local)) },
+            supportingText = {
+                Text(
+                    stringResource(
+                        if (local.isBlank() || parsedLocal != null) R.string.mac_local_hint else R.string.mac_local_bad
+                    )
+                )
+            },
+            isError = local.isNotBlank() && parsedLocal == null,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
         OutlinedTextField(
             value = address,
             onValueChange = {
@@ -677,7 +698,7 @@ private fun MacSection(settings: Settings) {
                 ) { Text(stringResource(R.string.mac_remove_token)) }
             }
             OutlinedButton(
-                enabled = parsed != null && hasToken && !testing,
+                enabled = (parsed != null || parsedLocal != null) && hasToken && !testing,
                 onClick = {
                     testing = true
                     scope.launch {
@@ -691,7 +712,7 @@ private fun MacSection(settings: Settings) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Switch(
                 checked = on,
-                enabled = on || (parsed != null && hasToken),
+                enabled = on || ((parsed != null || parsedLocal != null) && hasToken),
                 onCheckedChange = { wanted ->
                     if (wanted) {
                         confirming = true
@@ -706,10 +727,13 @@ private fun MacSection(settings: Settings) {
         }
     }
 
-    if (confirming && parsed != null) {
+    if (confirming && (parsed != null || parsedLocal != null)) {
         Confirm(
             title = stringResource(R.string.mac_confirm_title),
-            body = stringResource(R.string.mac_confirm_body, parsed.host),
+            body = stringResource(
+                R.string.mac_confirm_body,
+                listOfNotNull(parsedLocal?.host, parsed?.host).joinToString(" / ")
+            ),
             confirm = stringResource(R.string.mac_confirm_yes),
             onDismiss = { confirming = false },
             onConfirm = {
