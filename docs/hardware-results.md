@@ -384,3 +384,12 @@ Learn lists this week's decisions and open questions from saved notes and four c
 
 ### Approve all
 Get notes for a meeting (paste, Gemini, or from the Mac) but do not save. A banner on the meeting page says how many to-dos were found. Untick one on the Notes tab, tap Approve all: the notes save, the unticked one is not added, and the To-dos tab opens. With notes from the Mac waiting, Approve all opens and saves them in one step.
+
+### Project background and the picker after recording (19 Dec 2026)
+Needs the Mac server restarted so it has the new `PUT /v1/recordings/<id>/context` endpoint (`launchctl kickstart -k gui/$(id -u)/in.lekha.server`, and the same for `in.lekha.worker`).
+1. Projects tab: on a project card tap "Add background", write two lines (what it is, a name or term), Save. The card shows the text; "Edit background" changes it.
+2. Home: pick that project under the title, record about 20 seconds with Send recordings to my Mac on, stop. No picker appears (already filed). Open Learn or the meeting page: the meeting shows the project.
+3. Home: choose no project, record again, stop. A picker "Which project was this?" appears; tap a project, then open the meeting page: it shows that project. "Not now" leaves it unfiled. With no projects at all, nothing appears.
+4. Meeting page, menu "File this meeting under": pick another project; the subtitle changes.
+5. On the Mac, the notes for a recording filed under a project with background should use its names and terms; the background itself must never show up as a decision or to-do.
+

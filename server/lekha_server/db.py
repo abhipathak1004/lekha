@@ -22,6 +22,11 @@ create table if not exists jobs (
 );
 create index if not exists jobs_status on jobs(status);
 create index if not exists jobs_updated on jobs(updated);
+create table if not exists job_context (
+  id text primary key,
+  project text not null default '',
+  context text not null default ''
+);
 """
 
 
@@ -45,6 +50,17 @@ class Jobs:
                 "insert or ignore into jobs(id,title,status,audio_path,created,updated) values(?,?,?,?,?,?)",
                 (job_id, title, QUEUED, audio_path, now, now))
             return cursor.rowcount == 1
+
+    def set_context(self, job_id: str, project: str, context: str):
+        """What the user wrote about the project this recording belongs to. A repeat replaces it."""
+        with self._connect() as db:
+            db.execute("insert or replace into job_context(id,project,context) values(?,?,?)",
+                       (job_id, project, context))
+
+    def context_of(self, job_id: str) -> tuple:
+        with self._connect() as db:
+            row = db.execute("select project, context from job_context where id=?", (job_id,)).fetchone()
+        return (row["project"], row["context"]) if row else ("", "")
 
     def get(self, job_id: str):
         with self._connect() as db:

@@ -89,6 +89,34 @@ class ServerTest(unittest.TestCase):
         # Audio is removed once it is transcribed.
         self.assertFalse(Path(self.dir.name, "audio", "2026-12-15_100000.wav").exists())
 
+    def test_project_context_reaches_the_notes_writer(self):
+        self.client.put("/v1/recordings/2026-12-15_120000", content=WAV, headers=self.auth)
+        reply = self.client.put("/v1/recordings/2026-12-15_120000/context", headers=self.auth,
+                                json={"project": "Atlas", "context": "Atlas is the billing rewrite. Priya leads QA."})
+        self.assertEqual(reply.status_code, 204)
+        seen = []
+
+        def writer(t, d, today, m, **extra):
+            seen.append(extra)
+            return GOOD
+
+        worker.run_once(self.config, self.jobs, loader=lambda c: Fake(), writer=writer,
+                        transcribe=lambda model, path: "[00:00] hello")
+        self.assertEqual(seen, [{"project": "Atlas", "context": "Atlas is the billing rewrite. Priya leads QA."}])
+
+    def test_context_needs_the_token_and_a_good_id(self):
+        body = {"project": "Atlas", "context": "x"}
+        self.assertEqual(self.client.put("/v1/recordings/a1/context", json=body).status_code, 401)
+        self.assertEqual(self.client.put("/v1/recordings/bad id!/context", headers=self.auth, json=body).status_code, 400)
+
+    def test_prompt_marks_the_background_as_not_said_in_the_meeting(self):
+        from lekha_server import notes
+        plain = notes.prompt("[00:00] hi", "2026-12-15", "2026-12-16")
+        self.assertNotIn("PROJECT BACKGROUND", plain)
+        with_context = notes.prompt("[00:00] hi", "2026-12-15", "2026-12-16", "Atlas", "About billing")
+        self.assertIn("About billing", with_context)
+        self.assertIn("never turn it into a decision", with_context)
+
     def test_model_not_loaded_when_idle(self):
         calls = []
         worker.run_once(self.config, self.jobs, loader=lambda c: calls.append(1))

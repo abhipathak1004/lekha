@@ -9,11 +9,19 @@ import time
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from . import db
 
 log = logging.getLogger("lekha.app")
 ID = re.compile(r"^[0-9A-Za-z_-]{1,64}$")
+MAX_PROJECT_NAME = 100
+MAX_CONTEXT = 6000
+
+
+class ProjectContext(BaseModel):
+    project: str = ""
+    context: str = ""
 
 
 def create_app(config, jobs: db.Jobs) -> FastAPI:
@@ -87,6 +95,13 @@ def create_app(config, jobs: db.Jobs) -> FastAPI:
         jobs.add(job_id, title[:200], str(target))
         log.info("received %s (%d bytes)", job_id, size)
         return {"id": job_id, "status": db.QUEUED}
+
+    @app.put("/v1/recordings/{job_id}/context", dependencies=[Depends(authorised)], status_code=204)
+    def set_context(job_id: str, body: ProjectContext):
+        """The project's name and the background the user wrote for it, used when the notes are written."""
+        if not ID.match(job_id):
+            raise HTTPException(status_code=400, detail="bad id")
+        jobs.set_context(job_id, body.project.strip()[:MAX_PROJECT_NAME], body.context.strip()[:MAX_CONTEXT])
 
     @app.get("/v1/recordings/{job_id}", dependencies=[Depends(authorised)])
     def status(job_id: str):

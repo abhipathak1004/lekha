@@ -76,7 +76,9 @@ import app.lekha.core.meetingStep
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 private val PERMISSIONS = arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
 private const val PREFERENCES = "lekha"
@@ -115,6 +117,8 @@ fun RecordScreen(
             permissions.launch(PERMISSIONS)
         }
     }
+
+    AfterRecording(status.file, status.error, projects)
 
     // Opened from the launcher's "Record" shortcut: start as if the button were tapped.
     LaunchedEffect(autoStart) {
@@ -628,6 +632,60 @@ private fun ProjectLine(model: ProjectsViewModel, enabled: Boolean) {
                     }
                 }
             }
+        )
+    }
+}
+
+/**
+ * When a recording ends and was not filed under a project yet, asks which project it belongs to, so it
+ * is one tap and not a trip to the meeting page. Does nothing if there are no projects or it failed.
+ */
+@Composable
+private fun AfterRecording(recording: File?, error: Int?, model: ProjectsViewModel) {
+    var last by remember { mutableStateOf<File?>(null) }
+    var asking by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    LaunchedEffect(recording) {
+        if (recording != null) {
+            last = recording
+        } else {
+            val ended = last
+            last = null
+            if (ended != null && error == null && ended.length() > 0) {
+                val id = ended.nameWithoutExtension
+                val database = Database.get(context)
+                val worth = withContext(Dispatchers.IO) {
+                    database.projectOf(id) == null && database.projects().isNotEmpty()
+                }
+                model.reload()
+                if (worth) asking = id
+            }
+        }
+    }
+    val id = asking ?: return
+    if (adding) {
+        NameDialog(
+            title = stringResource(R.string.new_project),
+            onDismiss = { adding = false },
+            onDone = { name ->
+                adding = false
+                asking = null
+                model.addProject(name) { created -> if (created != null) model.file(id, created) }
+            }
+        )
+    } else {
+        ProjectPicker(
+            projects = model.projects,
+            current = null,
+            onPick = {
+                asking = null
+                model.file(id, it)
+            },
+            onNew = { adding = true },
+            onDismiss = { asking = null },
+            title = stringResource(R.string.file_after_recording),
+            closeLabel = stringResource(R.string.not_now)
         )
     }
 }

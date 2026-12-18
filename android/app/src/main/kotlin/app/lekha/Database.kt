@@ -18,9 +18,12 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** A project meetings are filed under, such as a piece of work or a client. */
-data class Project(val id: Long, val name: String)
+data class Project(val id: Long, val name: String, val context: String = "")
 
 const val MAX_PROJECT_NAME = 60
+
+/** About a page of text: what the project is, goals, people, terms. The Mac accepts up to twice this. */
+const val MAX_PROJECT_CONTEXT = 3000
 
 /** What the phone knows about one recording on the Mac. [notes] is waiting for review when [status] is `ready`. */
 data class MacJob(val status: String, val error: String, val notes: String)
@@ -29,7 +32,7 @@ data class MacJob(val status: String, val error: String, val notes: String)
  * Notes and to-dos. A meeting is identified by its recording's name; deleting the
  * recording keeps its notes and tasks.
  */
-class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 7) {
+class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 8) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE notes (
@@ -75,6 +78,8 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
         if (oldVersion < 5) createDiary(db)
         if (oldVersion < 6) createMacJobs(db)
         if (oldVersion < 7) createProjects(db)
+        // Version 8 added what the user writes about a project. Version 7 projects are kept.
+        if (oldVersion == 7) db.execSQL("ALTER TABLE projects ADD COLUMN context TEXT NOT NULL DEFAULT ''")
     }
 
     private fun createProjects(db: SQLiteDatabase) {
@@ -82,14 +87,35 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
             """CREATE TABLE projects (
                  id         INTEGER PRIMARY KEY AUTOINCREMENT,
                  name       TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                 created_at TEXT NOT NULL)"""
+                 created_at TEXT NOT NULL,
+                 context    TEXT NOT NULL DEFAULT '')"""
         )
         db.execSQL("CREATE TABLE meeting_project (meeting_id TEXT PRIMARY KEY, project_id INTEGER NOT NULL)")
     }
 
-    fun projects(): List<Project> = query("SELECT id, name FROM projects ORDER BY name COLLATE NOCASE", emptyArray()) {
-        Project(it.getLong(0), it.getString(1))
+    fun projects(): List<Project> = query(
+        "SELECT id, name, context FROM projects ORDER BY name COLLATE NOCASE",
+        emptyArray()
+    ) { Project(it.getLong(0), it.getString(1), it.getString(2)) }
+
+    /** The project a meeting is filed under, if any. */
+    fun projectOf(meetingId: String): Project? = query(
+        "SELECT p.id, p.name, p.context FROM projects p JOIN meeting_project m ON m.project_id = p.id " +
+            "WHERE m.meeting_id = ?",
+        arrayOf(meetingId)
+    ) { Project(it.getLong(0), it.getString(1), it.getString(2)) }.firstOrNull()
+
+    /** What the user wrote about the project. Blank clears it. */
+    fun setProjectContext(id: Long, context: String) {
+        val row = ContentValues().apply { put("context", context.trim().take(MAX_PROJECT_CONTEXT)) }
+        writableDatabase.update("projects", row, "id = ?", arrayOf(id.toString()))
     }
+
+    /** The meetings filed under a project. */
+    fun meetingsOf(projectId: Long): List<String> = query(
+        "SELECT meeting_id FROM meeting_project WHERE project_id = ?",
+        arrayOf(projectId.toString())
+    ) { it.getString(0) }
 
     /** Makes a project, or returns the one that already has this name. Blank names make none. */
     fun addProject(name: String): Long? {

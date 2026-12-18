@@ -51,12 +51,27 @@ object MacSync {
         val id = recording.nameWithoutExtension
         if (!MacLink.isValidId(id)) return
         Database.get(context).setMacJob(id, "sending")
+        if (Database.get(context).projectOf(id) != null) sendContext(context, id)
         val work = OneTimeWorkRequestBuilder<MacUploadWorker>()
             .setConstraints(network)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .setInputData(workDataOf(MacUploadWorker.FILE to recording.absolutePath))
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork("mac-upload-$id", ExistingWorkPolicy.REPLACE, work)
+    }
+
+    /**
+     * Tells the Mac which project a recording belongs to and what the user wrote about it, so the notes
+     * are written with that background. Sent again whenever the meeting is filed under another project.
+     */
+    fun sendContext(context: Context, meetingId: String) {
+        if (!Settings(context).macReady() || !MacLink.isValidId(meetingId)) return
+        val work = OneTimeWorkRequestBuilder<MacContextWorker>()
+            .setConstraints(network)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .setInputData(workDataOf(MacContextWorker.ID to meetingId))
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork("mac-context-$meetingId", ExistingWorkPolicy.REPLACE, work)
     }
 
     /** Ask the Mac for finished notes now (on opening the app, and soon after an upload). */
@@ -234,6 +249,51 @@ class MacUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
     companion object {
         const val FILE = "file"
+    }
+}
+
+/** Sends a recording's project name and background to the Mac. The text is never logged. */
+class MacContextWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        val settings = Settings(applicationContext)
+        if (!settings.macReady()) return@withContext Result.success()
+        val id = inputData.getString(ID).orEmpty()
+        val project = Database.get(applicationContext).projectOf(id)
+        val body = org.json.JSONObject()
+            .put("project", project?.name.orEmpty())
+            .put("context", project?.context.orEmpty())
+            .toString()
+            .toByteArray(Charsets.UTF_8)
+        val connection = try {
+            MacSync.connect(settings, "/v1/recordings/$id/context", "PUT")
+        } catch (_: IOException) {
+            null
+        } ?: return@withContext retryOrStop()
+        try {
+            connection.doOutput = true
+            connection.setFixedLengthStreamingMode(body.size)
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use { it.write(body) }
+            when (connection.responseCode) {
+                200, 202, 204 -> Result.success()
+
+                // Wrong token, a refused id, or a Mac that does not know this yet: retrying will not help.
+                400, 401, 404, 405 -> Result.failure()
+
+                else -> retryOrStop()
+            }
+        } catch (error: IOException) {
+            Log.w(TAG, "context upload failed: ${error.javaClass.simpleName}")
+            retryOrStop()
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun retryOrStop(): Result = if (runAttemptCount >= MAX_ATTEMPTS) Result.failure() else Result.retry()
+
+    companion object {
+        const val ID = "id"
     }
 }
 

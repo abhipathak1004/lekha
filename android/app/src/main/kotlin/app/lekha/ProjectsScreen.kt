@@ -94,6 +94,7 @@ fun ProjectsScreen(model: ProjectsViewModel) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var open by rememberSaveable { mutableStateOf<Long?>(null) }
     var removing by remember { mutableStateOf<Project?>(null) }
+    var editing by remember { mutableStateOf<Project?>(null) }
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
@@ -125,7 +126,8 @@ fun ProjectsScreen(model: ProjectsViewModel) {
                 card = card,
                 showing = showing,
                 onToggle = { open = if (showing) null else card.project.id },
-                onRemove = { removing = card.project }
+                onRemove = { removing = card.project },
+                onEditContext = { editing = card.project }
             )
         }
     }
@@ -136,6 +138,16 @@ fun ProjectsScreen(model: ProjectsViewModel) {
             onDone = {
                 adding = false
                 model.addProject(it)
+            }
+        )
+    }
+    editing?.let { project ->
+        ContextDialog(
+            project = project,
+            onDismiss = { editing = null },
+            onDone = {
+                model.setContext(project.id, it)
+                editing = null
             }
         )
     }
@@ -155,7 +167,13 @@ fun ProjectsScreen(model: ProjectsViewModel) {
 }
 
 @Composable
-private fun ProjectCardView(card: ProjectCard, showing: Boolean, onToggle: () -> Unit, onRemove: () -> Unit) {
+private fun ProjectCardView(
+    card: ProjectCard,
+    showing: Boolean,
+    onToggle: () -> Unit,
+    onRemove: () -> Unit,
+    onEditContext: () -> Unit
+) {
     val (from, to) = AVATARS[(card.project.id % AVATARS.size).toInt()]
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -200,6 +218,27 @@ private fun ProjectCardView(card: ProjectCard, showing: Boolean, onToggle: () ->
                     Modifier.weight(1f)
                 )
                 Stat(stringResource(R.string.stat_meetings), card.numbers.meetings.toString(), Modifier.weight(1f))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    card.project.context.ifBlank { stringResource(R.string.project_context_empty) },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (card.project.context.isBlank()) {
+                        LekhaColors.TextFaint
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    maxLines = if (showing) Int.MAX_VALUE else CONTEXT_PREVIEW_LINES,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                TextButton(onClick = onEditContext) {
+                    val label = if (card.project.context.isBlank()) {
+                        R.string.project_context_add
+                    } else {
+                        R.string.project_context_edit
+                    }
+                    Text(stringResource(label))
+                }
             }
             if (showing) Prep(card.brief)
             Button(
@@ -265,6 +304,40 @@ private fun Prep(lines: List<BriefLine>) {
     }
 }
 
+private const val CONTEXT_PREVIEW_LINES = 3
+
+/** Edits what the user knows about a project; the Mac reads it when it writes notes for the project's meetings. */
+@Composable
+fun ContextDialog(project: Project, onDismiss: () -> Unit, onDone: (String) -> Unit) {
+    var text by rememberSaveable(project.id) { mutableStateOf(project.context) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.project_context_title, project.name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.project_context_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(MAX_PROJECT_CONTEXT) },
+                    label = { Text(stringResource(R.string.project_context_label)) },
+                    minLines = CONTEXT_MIN_LINES,
+                    maxLines = CONTEXT_MAX_LINES,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onDone(text) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}
+
+private const val CONTEXT_MIN_LINES = 5
+private const val CONTEXT_MAX_LINES = 10
+
 /** Asks for one short name. Used for new projects. */
 @Composable
 fun NameDialog(title: String, onDismiss: () -> Unit, onDone: (String) -> Unit) {
@@ -295,11 +368,13 @@ fun ProjectPicker(
     current: Long?,
     onPick: (Long?) -> Unit,
     onNew: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    title: String = stringResource(R.string.file_under),
+    closeLabel: String = stringResource(R.string.close)
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.file_under)) },
+        title = { Text(title) },
         text = {
             Column {
                 ChoiceRow(stringResource(R.string.no_project), current == null) { onPick(null) }
@@ -307,7 +382,7 @@ fun ProjectPicker(
                 TextButton(onClick = onNew) { Text(stringResource(R.string.new_project)) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(closeLabel) } }
     )
 }
 

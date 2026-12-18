@@ -75,6 +75,7 @@ Items marked 📱 can only be verified on the OnePlus 11.
 
 ## B6: Look and recording controls (16 Dec 2026)
 - [x] Dark theme, floating tab bar, Home record card with tiles (compiled; not seen on the phone)
+- [x] Project background (edit on the project card, sent to the Mac for notes) and a project picker when a recording ends (compiled; not yet seen on the phone)
 - [x] Recording modes Online call / Room / Just me, remembered, changeable while recording (core logic tested; microphone behaviour not yet heard on the phone)
 - [x] Mac: loudness and silence clean-up before the speech model, original kept (`server/lekha_server/audio.py`, tested)
 - [x] Quiet recording setting

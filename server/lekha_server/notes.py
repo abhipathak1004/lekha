@@ -31,14 +31,26 @@ Name an owner only if the transcript makes it clear; otherwise use "unknown". Us
 only if one is stated or clearly implied (give it as YYYY-MM-DD, today is {today}); otherwise "none".
 Never invent facts. If a list has nothing, return an empty list.
 The meeting was on {date}.
-
+{background}
 --- TRANSCRIPT ---
 {transcript}
 --- END ---"""
 
 
-def prompt(transcript: str, date: str, today: str) -> str:
-    return INSTRUCTIONS.format(transcript=transcript, date=date, today=today)
+BACKGROUND = """
+The meeting belongs to the project "{project}". The user wrote this background about the project. Use
+it to understand names, terms and goals and to spell them correctly. It is not part of the meeting:
+never turn it into a decision, an action item or a fact that was said.
+
+--- PROJECT BACKGROUND ---
+{context}
+--- END OF BACKGROUND ---
+"""
+
+
+def prompt(transcript: str, date: str, today: str, project: str = "", context: str = "") -> str:
+    background = BACKGROUND.format(project=project or "unnamed", context=context) if context.strip() else ""
+    return INSTRUCTIONS.format(transcript=transcript, date=date, today=today, background=background)
 
 
 def render(notes: dict) -> str:
@@ -72,12 +84,13 @@ def parse_reply(stdout: str) -> dict:
     return found
 
 
-def write(transcript: str, date: str, today: str, model: str = "", timeout: int = 600) -> dict:
+def write(transcript: str, date: str, today: str, model: str = "", timeout: int = 600,
+          project: str = "", context: str = "") -> dict:
     command = ["claude", "-p", "--output-format", "json", "--tools", "", "--no-session-persistence",
                "--json-schema", json.dumps(SCHEMA)]
     if model:
         command += ["--model", model]
-    done = subprocess.run(command, input=prompt(transcript, date, today), capture_output=True, text=True,
+    done = subprocess.run(command, input=prompt(transcript, date, today, project, context), capture_output=True, text=True,
                           timeout=timeout)
     if done.returncode != 0:
         # The reply may hold transcript text, so only the exit code is kept.

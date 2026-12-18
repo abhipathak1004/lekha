@@ -388,6 +388,14 @@
     <string name="close">Close</string>
     <string name="file_under">File this meeting under</string>
     <string name="no_project">No project</string>
+    <string name="project_context_title">About %1$s</string>
+    <string name="project_context_label">Background</string>
+    <string name="project_context_hint">What the project is about, its goals, the people and the terms that come up. When your Mac writes notes for a meeting in this project, it reads this first, so names and terms come out right. It is only sent to your Mac, and only when Send recordings to my Mac is on.</string>
+    <string name="project_context_add">Add background</string>
+    <string name="project_context_edit">Edit background</string>
+    <string name="project_context_empty">No background yet. Add a few lines so notes get names and terms right.</string>
+    <string name="file_after_recording">Which project was this?</string>
+    <string name="not_now">Not now</string>
     <string name="filed_under">Filed under %1$s. You can change that later.</string>
     <string name="not_filed">Not filed under a project.</string>
     <string name="from_your_meetings">From your meetings this week</string>

@@ -82,9 +82,29 @@ class ProjectsViewModel(application: Application) : AndroidViewModel(application
 
     fun file(meetingId: String, projectId: Long?) {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { database.setProject(meetingId, projectId) }
+            withContext(Dispatchers.IO) {
+                database.setProject(meetingId, projectId)
+                sendContextIfPending(meetingId)
+            }
             reload()
         }
+    }
+
+    /** Saves what the user wrote about a project, and passes it on for recordings the Mac has not finished. */
+    fun setContext(projectId: Long, text: String) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                database.setProjectContext(projectId, text)
+                database.meetingsOf(projectId).forEach { sendContextIfPending(it) }
+            }
+            reload()
+        }
+    }
+
+    /** Only recordings still on their way to the Mac or being worked on there can use the background. */
+    private fun sendContextIfPending(meetingId: String) {
+        val status = database.macJob(meetingId)?.status
+        if (status == "sending" || status == "on_mac") MacSync.sendContext(getApplication(), meetingId)
     }
 
     fun markLearnDone(done: Boolean) {

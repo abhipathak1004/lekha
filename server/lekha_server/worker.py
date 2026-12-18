@@ -67,7 +67,9 @@ def write_notes(config, jobs: db.Jobs, writer=notes.write) -> int:
     for job in ready:
         jobs.update(job["id"], status=db.WRITING)
         try:
-            found = writer(job["transcript"], day_of(job["id"], today), today, config.claude_model)
+            project, context = jobs.context_of(job["id"])
+            extra = {"project": project, "context": context} if context else {}
+            found = writer(job["transcript"], day_of(job["id"], today), today, config.claude_model, **extra)
             jobs.update(job["id"], status=db.DONE, notes_json=json.dumps(found, ensure_ascii=False),
                         notes_text=notes.render(found), error="")
         except Exception as error:  # noqa: BLE001
