@@ -362,3 +362,25 @@ Start a recording: no sound, no vibration from Lekha, no pop-up. Android's own n
 2. With Lekha open and the first recording already started once from the app (so the consent reminder has been seen): press volume down twice quickly. Expect one short buzz and a recording. Press twice again: two buzzes and it stops.
 3. Lock the phone, or open another app, and do it again. This is the part that may not work: Android does not let an accessibility service start a microphone service from the background. Three quick buzzes mean it did not start. Record what happens in each case (screen on in another app, screen off).
 4. While recording, press twice from any screen: it should always stop, with two buzzes.
+
+
+## Pause, Projects, Learn and Approve all (18 Dec 2026)
+
+Nothing here has run on the phone.
+
+### Pause
+1. Start a recording. Tap Pause on Home (or in the notification): the label says Paused, the timer stops, the level bars go flat, and the phone's microphone dot goes out.
+2. Wait 20 seconds, tap Resume. The timer carries on from where it stopped and the dot comes back.
+3. Mark a moment after a pause, stop, transcribe: the marked time should line up with the audio.
+4. Pause, then double-press volume down: it should still stop.
+
+### Projects
+1. Projects tab, New project, make "Test". On Home, tap the line under the title, pick Test, record a short clip. The meeting page should show "Test" after the date.
+2. Save notes for that meeting. Projects, Test: the three counts match the notes, and "Prep for next call" lists decisions, your open to-do, what others owe you, and open questions. It should say nothing that is not in the notes.
+3. Meeting menu, "File this meeting under": move it to another project or none. Remove project: the meeting and its notes stay.
+
+### Learn
+Learn lists this week's decisions and open questions from saved notes and four counts. Tapping a line opens the meeting. "Start, 15 min" shows an open question; the button turns green and goes back to "Start" the next day.
+
+### Approve all
+Get notes for a meeting (paste, Gemini, or from the Mac) but do not save. A banner on the meeting page says how many to-dos were found. Untick one on the Notes tab, tap Approve all: the notes save, the unticked one is not added, and the To-dos tab opens. With notes from the Mac waiting, Approve all opens and saves them in one step.

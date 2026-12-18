@@ -8,6 +8,7 @@ import gc
 import json
 import logging
 import os
+import sqlite3
 import subprocess
 import sys
 import time
@@ -108,6 +109,10 @@ def main():
     while True:
         try:
             run_isolated(config, jobs)
+        except sqlite3.Error as error:
+            # The message names a database problem, never anything from a recording. Open the file again.
+            log.error("worker database error: %s", error)
+            jobs = db.Jobs(config.data / "jobs.sqlite")
         except Exception as error:  # noqa: BLE001
             log.error("worker error: %s", type(error).__name__)
         time.sleep(POLL_SECONDS)
