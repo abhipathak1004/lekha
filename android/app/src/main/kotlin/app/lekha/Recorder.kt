@@ -21,6 +21,8 @@ import java.io.IOException
 import java.util.concurrent.Executor
 import kotlin.concurrent.thread
 
+private const val PAUSE_POLL_MILLIS = 50L
+
 /**
  * Reads the microphone on its own thread into a WAV file.
  *
@@ -47,6 +49,9 @@ class Recorder(
 
     @Volatile
     private var running = false
+
+    @Volatile
+    private var paused = false
 
     @Volatile
     private var samples = 0L
@@ -177,29 +182,47 @@ class Recorder(
         open.release()
     }
 
+    /** Opens [next], or the mode that worked before if [next] cannot be opened. */
+    private fun reopen(next: RecordingMode): Open {
+        val opened = try {
+            open(next).also { mode = next }
+        } catch (_: Exception) {
+            open(mode)
+        }
+        opened.audio.startRecording()
+        return opened
+    }
+
     private fun copy(first: Open, writer: WavWriter) {
-        var current = first
+        var current: Open? = first
         val buffer = ShortArray(Wav.SAMPLE_RATE / 10)
         var blocks = 0
         var failed = false
         try {
             writer.use {
                 while (running) {
+                    if (paused) {
+                        // Let go of the microphone while paused, so the phone's indicator goes out too.
+                        current?.let(::close)
+                        current = null
+                        record = null
+                        it.updateHeader()
+                        while (paused && running) Thread.sleep(PAUSE_POLL_MILLIS)
+                        if (!running) break
+                    }
+                    val audio = current ?: reopen(pending ?: mode).also {
+                        current = it
+                        pending = null
+                    }
                     val next = pending
                     if (next != null) {
                         pending = null
-                        close(current)
+                        close(audio)
                         record = null
-                        try {
-                            current = open(next)
-                            mode = next
-                        } catch (_: Exception) {
-                            // Carry on with the mode that worked.
-                            current = open(mode)
-                        }
-                        current.audio.startRecording()
+                        current = reopen(next)
+                        continue
                     }
-                    val count = current.audio.read(buffer, 0, buffer.size)
+                    val count = audio.audio.read(buffer, 0, buffer.size)
                     if (count < 0) {
                         failed = running
                         break
@@ -216,10 +239,21 @@ class Recorder(
             failed = true
         } catch (_: IllegalStateException) {
             failed = true
+        } catch (_: InterruptedException) {
+            failed = false
         }
-        close(current)
+        current?.let(::close)
         record = null
         if (failed) onFailure()
+    }
+
+    /** Stops listening without ending the recording; the same file carries on after [resume]. */
+    fun pause() {
+        paused = true
+    }
+
+    fun resume() {
+        paused = false
     }
 
     /** Finish the file. Safe to call more than once. */

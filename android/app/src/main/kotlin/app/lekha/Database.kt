@@ -17,6 +17,11 @@ import app.lekha.core.notes.normalizeTask
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+/** A project meetings are filed under, such as a piece of work or a client. */
+data class Project(val id: Long, val name: String)
+
+const val MAX_PROJECT_NAME = 60
+
 /** What the phone knows about one recording on the Mac. [notes] is waiting for review when [status] is `ready`. */
 data class MacJob(val status: String, val error: String, val notes: String)
 
@@ -24,7 +29,7 @@ data class MacJob(val status: String, val error: String, val notes: String)
  * Notes and to-dos. A meeting is identified by its recording's name; deleting the
  * recording keeps its notes and tasks.
  */
-class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 6) {
+class Database private constructor(context: Context) : SQLiteOpenHelper(context, "lekha.db", null, 7) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE notes (
@@ -54,6 +59,7 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
         createBookmarks(db)
         createDiary(db)
         createMacJobs(db)
+        createProjects(db)
     }
 
     // Version 2 added meeting names. Existing notes and tasks are kept.
@@ -68,7 +74,67 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
         }
         if (oldVersion < 5) createDiary(db)
         if (oldVersion < 6) createMacJobs(db)
+        if (oldVersion < 7) createProjects(db)
     }
+
+    private fun createProjects(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE projects (
+                 id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                 name       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                 created_at TEXT NOT NULL)"""
+        )
+        db.execSQL("CREATE TABLE meeting_project (meeting_id TEXT PRIMARY KEY, project_id INTEGER NOT NULL)")
+    }
+
+    fun projects(): List<Project> = query("SELECT id, name FROM projects ORDER BY name COLLATE NOCASE", emptyArray()) {
+        Project(it.getLong(0), it.getString(1))
+    }
+
+    /** Makes a project, or returns the one that already has this name. Blank names make none. */
+    fun addProject(name: String): Long? {
+        val clean = name.trim().take(MAX_PROJECT_NAME)
+        if (clean.isEmpty()) return null
+        query("SELECT id FROM projects WHERE name = ?", arrayOf(clean)) { it.getLong(0) }.firstOrNull()?.let {
+            return it
+        }
+        val row = ContentValues().apply {
+            put("name", clean)
+            put("created_at", LocalDateTime.now().toString())
+        }
+        return writableDatabase.insertOrThrow("projects", null, row)
+    }
+
+    /** Takes the project away. Its meetings, notes and to-dos stay; they just have no project. */
+    fun deleteProject(id: Long) {
+        writableDatabase.transaction {
+            delete("meeting_project", "project_id = ?", arrayOf(id.toString()))
+            delete("projects", "id = ?", arrayOf(id.toString()))
+        }
+    }
+
+    /** Which project each meeting is filed under. Meetings with none are not listed. */
+    fun projectOfMeetings(): Map<String, Long> =
+        query("SELECT meeting_id, project_id FROM meeting_project", emptyArray()) { it.getString(0) to it.getLong(1) }
+            .toMap()
+
+    /** Files a meeting under a project, or under none with `null`. */
+    fun setProject(meetingId: String, projectId: Long?) {
+        if (projectId == null) {
+            writableDatabase.delete("meeting_project", "meeting_id = ?", arrayOf(meetingId))
+            return
+        }
+        val row = ContentValues().apply {
+            put("meeting_id", meetingId)
+            put("project_id", projectId)
+        }
+        writableDatabase.insertWithOnConflict("meeting_project", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    /** How many moments were marked since [since] (a local date-time string), across all meetings. */
+    fun bookmarkCountSince(since: LocalDateTime): Int =
+        query("SELECT COUNT(*) FROM bookmarks WHERE created_at >= ?", arrayOf(since.toString())) { it.getInt(0) }
+            .firstOrNull() ?: 0
 
     private fun createMacJobs(db: SQLiteDatabase) {
         db.execSQL(

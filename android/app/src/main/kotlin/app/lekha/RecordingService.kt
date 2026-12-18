@@ -29,9 +29,17 @@ data class RecorderStatus(
     /** How many moments have been marked in this recording. */
     val marks: Int = 0,
     /** A string resource describing why recording failed. */
-    val error: Int? = null
+    val error: Int? = null,
+    val paused: Boolean = false,
+    /** Time spent paused before the current pause, in milliseconds. */
+    val pausedBefore: Long = 0,
+    /** [SystemClock.elapsedRealtime] when the current pause began. */
+    val pausedAt: Long = 0
 ) {
     val recording get() = file != null
+
+    /** Time recorded so far at [now], leaving out the time paused. */
+    fun elapsedMillis(now: Long): Long = ((if (paused) pausedAt else now) - startedAt - pausedBefore).coerceAtLeast(0)
 }
 
 /** A foreground service, so recording continues with the screen off. */
@@ -64,6 +72,11 @@ class RecordingService : Service() {
                 if (recorder == null) stopSelf()
             }
 
+            ACTION_PAUSE -> {
+                togglePause()
+                if (recorder == null) stopSelf()
+            }
+
             else -> stopSelf()
         }
         // Never restart on our own: recording is always the user's action.
@@ -92,6 +105,10 @@ class RecordingService : Service() {
             )
             next.start()
             recorder = next
+            // Filed under the project picked on Home; it can be changed later.
+            Settings(this).currentProject.takeIf { it >= 0 }?.let {
+                Database.get(this).setProject(file.nameWithoutExtension, it)
+            }
             wakeLock = getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lekha:recording")
                 .apply { acquire(MAX_WAKE_MILLIS) }
@@ -106,6 +123,21 @@ class RecordingService : Service() {
         val seconds = recorder?.positionSeconds() ?: return
         Database.get(this).addBookmark(file.nameWithoutExtension, seconds)
         state.update { it.copy(marks = it.marks + 1) }
+    }
+
+    /** Pauses, or carries on after a pause. The notification says which. */
+    private fun togglePause() {
+        val active = recorder ?: return
+        val now = SystemClock.elapsedRealtime()
+        val current = state.value
+        if (current.paused) {
+            active.resume()
+            state.update { it.copy(paused = false, pausedBefore = it.pausedBefore + (now - it.pausedAt)) }
+        } else {
+            active.pause()
+            state.update { it.copy(paused = true, pausedAt = now) }
+        }
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
     }
 
     private fun finish(error: Int?) {
@@ -155,6 +187,13 @@ class RecordingService : Service() {
             intent(this, ACTION_MARK),
             PendingIntent.FLAG_IMMUTABLE
         )
+        val pause = PendingIntent.getService(
+            this,
+            3,
+            intent(this, ACTION_PAUSE),
+            PendingIntent.FLAG_IMMUTABLE
+        )
+        val paused = state.value.paused
         val stop = PendingIntent.getService(
             this,
             1,
@@ -163,12 +202,17 @@ class RecordingService : Service() {
         )
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_recording)
-            .setContentTitle(getString(R.string.recording))
+            .setContentTitle(getString(if (paused) R.string.recording_paused else R.string.recording))
             .setContentIntent(open)
-            .setUsesChronometer(true)
+            // The clock stops while paused.
+            .setUsesChronometer(!paused)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+            .addAction(
+                Notification.Action.Builder(null, getString(if (paused) R.string.resume else R.string.pause), pause)
+                    .build()
+            )
             .addAction(Notification.Action.Builder(null, getString(R.string.mark_moment), mark).build())
             .addAction(Notification.Action.Builder(null, getString(R.string.stop), stop).build())
             .build()
@@ -179,6 +223,7 @@ class RecordingService : Service() {
         private const val ACTION_STOP = "app.lekha.STOP"
         private const val ACTION_MARK = "app.lekha.MARK"
         private const val ACTION_MODE = "app.lekha.MODE"
+        private const val ACTION_PAUSE = "app.lekha.PAUSE"
         private const val EXTRA_MODE = "mode"
         private const val CHANNEL = "recording"
         private const val NOTIFICATION_ID = 1
@@ -220,6 +265,11 @@ class RecordingService : Service() {
 
         fun mark(context: Context) {
             context.startService(intent(context, ACTION_MARK))
+        }
+
+        /** Pauses a running recording, or carries on if it is paused. */
+        fun togglePause(context: Context) {
+            if (state.value.recording) context.startService(intent(context, ACTION_PAUSE))
         }
 
         fun stop(context: Context) {

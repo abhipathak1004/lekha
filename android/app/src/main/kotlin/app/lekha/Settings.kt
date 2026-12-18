@@ -49,6 +49,16 @@ class Settings(context: Context) {
         get() = RecordingMode.fromId(preferences.getString("recording_mode", null))
         set(value) = preferences.edit { putString("recording_mode", value.id) }
 
+    /** The project new recordings are filed under, or -1 for none. Can be changed later per meeting. */
+    var currentProject: Long
+        get() = preferences.getLong("current_project", -1L)
+        set(value) = preferences.edit { putLong("current_project", value) }
+
+    /** The day the user last ticked off Learn's "today" card, so it starts fresh each day. */
+    var learnDoneDay: String
+        get() = preferences.getString("learn_done_day", "").orEmpty()
+        set(value) = preferences.edit { putString("learn_done_day", value) }
+
     /**
      * Quiet recording: no sounds, no vibration and no pop-ups from the app while it records, and
      * nothing that takes over the screen. Android's own notification and microphone dot stay.

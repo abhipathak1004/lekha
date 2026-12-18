@@ -4,6 +4,9 @@
     <string name="record">Start recording</string>
     <string name="stop">Stop</string>
     <string name="recording">Recording</string>
+    <string name="recording_paused">Paused</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
     <string name="channel_recording">Recording</string>
     <string name="consent_title">Tell everyone first</string>
     <string name="consent_body">Recording people without telling them can be against the law or your employer\'s rules. Make sure everyone in the meeting knows.</string>
@@ -30,7 +33,6 @@
     <string name="transcription_failed">Transcription failed. The recording is unchanged.</string>
     <string name="keep_open">Keep Sherpa open. The screen stays on, because with it off this takes many times longer.</string>
     <string name="transcribe_again">Transcribe again</string>
-    <string name="tab_record">Record</string>
     <string name="tab_tasks">To-do</string>
     <string name="tab_settings">Settings</string>
     <string name="notes">Notes</string>
@@ -255,7 +257,7 @@
     <string name="import_missing">These files were not in that folder: %1$s</string>
     <string name="import_corrupt">%1$s is not the file Sherpa expects. Copy it again.</string>
     <string name="import_failed">Could not copy the model. Check free space and try again.</string>
-    <string name="tab_diary">Diary</string>
+    <string name="tab_diary">Meetings</string>
     <string name="search_everything">Search everything</string>
     <string name="ask_meetings">Ask your meetings</string>
     <string name="weekly_review">This week</string>
@@ -353,4 +355,57 @@
     <string name="volume_open">Open accessibility settings</string>
     <string name="volume_service_label">Sherpa volume button</string>
     <string name="volume_service_description">Lets Sherpa notice two presses of the volume-down button, to start or stop recording. It does not read the screen or collect anything.</string>
+
+    <!-- Projects and Learn -->
+    <string name="tab_home">Home</string>
+    <string name="tab_projects">Projects</string>
+    <string name="tab_learn">Learn</string>
+    <string name="new_project">New project</string>
+    <string name="project_name">Project name</string>
+    <string name="projects_intro">What Sherpa remembers for each project, taken from the notes of its meetings. Tap Prep before a call to walk in with your points ready.</string>
+    <string name="no_projects">No projects yet</string>
+    <string name="no_projects_hint">Make a project, then file meetings under it from the meeting page or from Home.</string>
+    <string name="last_meeting">Last meeting %1$s</string>
+    <string name="no_meetings_yet">No meetings yet</string>
+    <string name="stat_todos">Your to-dos</string>
+    <string name="stat_decided">Decided this week</string>
+    <string name="stat_meetings">Meetings</string>
+    <string name="stat_minutes">Minutes</string>
+    <string name="stat_done">To-dos done</string>
+    <string name="stat_marked">Moments marked</string>
+    <string name="prep_next_call">Prep for next call</string>
+    <string name="hide_prep">Hide prep</string>
+    <string name="prep_title">YOUR PREP</string>
+    <string name="prep_empty">Nothing to prep yet. Once the notes of the meetings in this project are saved, what was decided, what is open and what others owe you appear here.</string>
+    <string name="kind_decided">Decided</string>
+    <string name="kind_open">Open</string>
+    <string name="kind_waiting">Waiting</string>
+    <string name="kind_raise">Raise</string>
+    <string name="remove_project">Remove this project</string>
+    <string name="remove_project_title">Remove %1$s?</string>
+    <string name="remove_project_body">The project goes. Its meetings, notes and to-dos stay, they just have no project.</string>
+    <string name="remove">Remove</string>
+    <string name="close">Close</string>
+    <string name="file_under">File this meeting under</string>
+    <string name="no_project">No project</string>
+    <string name="filed_under">Filed under %1$s. You can change that later.</string>
+    <string name="not_filed">Not filed under a project.</string>
+    <string name="from_your_meetings">From your meetings this week</string>
+    <string name="from_date">From %1$s</string>
+    <string name="nothing_to_learn">Nothing here yet</string>
+    <string name="nothing_to_learn_hint">Get notes for a meeting and its decisions and open questions show up here for the week.</string>
+    <string name="this_week">This week</string>
+    <string name="focus_eyebrow">TO THINK THROUGH TODAY</string>
+    <string name="focus_body">An open question from %1$s. Spend 15 minutes on it: write down what you would say if someone asked tomorrow.</string>
+    <string name="focus_start">Start, 15 min</string>
+    <string name="focus_done">Done for today</string>
+    <string name="open_meeting">Open meeting</string>
+    <plurals name="review_banner_todos">
+        <item quantity="one">Check %1$d to-do in the notes before it is saved.</item>
+        <item quantity="other">Check %1$d to-dos in the notes before they are saved.</item>
+    </plurals>
+    <string name="review_banner_notes">The notes are ready to save. There are no to-dos to check.</string>
+    <string name="review_banner_mac">The notes from your Mac are ready to check.</string>
+    <string name="approve_all">Approve all</string>
+    <string name="all_todos">All to-dos</string>
 </resources>

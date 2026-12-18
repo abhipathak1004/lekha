@@ -111,12 +111,15 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Page(val title: Int, val icon: Int) {
-    RECORD(R.string.tab_record, R.drawable.ic_mic),
+/** [inBar] pages have a tab. The others are reached from a button on Home or Today. */
+private enum class Page(val title: Int, val icon: Int, val inBar: Boolean = true) {
+    RECORD(R.string.tab_home, R.drawable.ic_home),
     TODAY(R.string.tab_today, R.drawable.ic_today),
     DIARY(R.string.tab_diary, R.drawable.ic_book),
-    TASKS(R.string.tab_tasks, R.drawable.ic_check_box),
-    SETTINGS(R.string.tab_settings, R.drawable.ic_settings)
+    PROJECTS(R.string.tab_projects, R.drawable.ic_folder),
+    LEARN(R.string.tab_learn, R.drawable.ic_learn),
+    TASKS(R.string.tab_tasks, R.drawable.ic_check_box, inBar = false),
+    SETTINGS(R.string.tab_settings, R.drawable.ic_settings, inBar = false)
 }
 
 @Composable
@@ -143,6 +146,7 @@ private fun LekhaApp(launch: Launch, onHandled: () -> Unit) {
     val library: LibraryViewModel = viewModel()
     val notes: NotesViewModel = viewModel()
     val tasks: TasksViewModel = viewModel()
+    val projects: ProjectsViewModel = viewModel()
     val recording by RecordingService.status.collectAsStateWithLifecycle()
     val transcription by TranscriptionService.status.collectAsStateWithLifecycle()
     val summarising by LocalSummaryService.status.collectAsStateWithLifecycle()
@@ -160,6 +164,15 @@ private fun LekhaApp(launch: Launch, onHandled: () -> Unit) {
         meetingFile?.let(notes::open)
     }
     BackHandler(enabled = openPath != null) { openPath = null }
+    // Settings and the full to-do list are reached from Home and Today; Back goes to Home.
+    BackHandler(enabled = openPath == null && !page.inBar) { page = Page.RECORD }
+    // Opens a meeting from a list that only knows its id.
+    val openById: (String) -> Unit = { id ->
+        library.meetings.firstOrNull { it.file.nameWithoutExtension == id }?.let {
+            openTab = MeetingTab.NOTES
+            openPath = it.file.path
+        }
+    }
 
     val snackbar = remember { SnackbarHostState() }
     shared?.let { text ->
@@ -186,11 +199,14 @@ private fun LekhaApp(launch: Launch, onHandled: () -> Unit) {
                     library = library,
                     notes = notes,
                     tasks = tasks,
+                    projects = projects,
                     onBack = { openPath = null }
                 )
 
                 page == Page.RECORD -> RecordScreen(
                     meetings = library.meetings,
+                    projects = projects,
+                    onSettings = { page = Page.SETTINGS },
                     autoStart = autoStart,
                     onAutoStartHandled = { autoStart = false },
                     onOpen = { file, tab ->
@@ -199,7 +215,18 @@ private fun LekhaApp(launch: Launch, onHandled: () -> Unit) {
                     }
                 )
 
-                page == Page.TODAY -> TodayScreen(tasks, snackbar)
+                page == Page.TODAY -> TodayScreen(tasks, snackbar, onAllTodos = { page = Page.TASKS })
+
+                page == Page.PROJECTS -> ProjectsScreen(projects)
+
+                page == Page.LEARN -> LearnScreen(
+                    model = projects,
+                    minutesByMeeting = library.meetings.associate {
+                        it.file.nameWithoutExtension to
+                            (it.seconds + 30) / 60
+                    },
+                    onOpenMeeting = openById
+                )
 
                 page == Page.DIARY -> DiaryScreen(
                     library = library,
@@ -239,7 +266,7 @@ private fun FloatingBar(selected: Page, onSelect: (Page) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceAround
         ) {
-            Page.entries.forEach { page ->
+            Page.entries.filter { it.inBar }.forEach { page ->
                 val on = page == selected
                 Column(
                     modifier = Modifier

@@ -74,7 +74,7 @@ private const val FOCUS_MINUTES = 25L
  * were never done wait in a calm "needs a decision" list instead of piling up in red.
  */
 @Composable
-fun TodayScreen(model: TasksViewModel, snackbar: SnackbarHostState) {
+fun TodayScreen(model: TasksViewModel, snackbar: SnackbarHostState, onAllTodos: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { model.reload() }
@@ -121,12 +121,17 @@ fun TodayScreen(model: TasksViewModel, snackbar: SnackbarHostState) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Text(stringResource(R.string.tab_today), style = MaterialTheme.typography.headlineMedium)
-            Text(
-                today.format(HEADING),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.tab_today), style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        today.format(HEADING),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                TextButton(onClick = onAllTodos) { Text(stringResource(R.string.all_todos)) }
+            }
         }
         item { NotificationPermission() }
         item {

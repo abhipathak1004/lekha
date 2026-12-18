@@ -32,9 +32,11 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,6 +87,8 @@ private const val LEVEL_BARS = 28
 @Composable
 fun RecordScreen(
     meetings: List<MeetingSummary>,
+    projects: ProjectsViewModel,
+    onSettings: () -> Unit,
     autoStart: Boolean,
     onAutoStartHandled: () -> Unit,
     onOpen: (File, MeetingTab) -> Unit
@@ -128,14 +132,22 @@ fun RecordScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column {
-                Text(
-                    LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMM")).uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMM")).uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+                }
+                IconButton(onClick = onSettings) {
+                    Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.tab_settings))
+                }
             }
+        }
+        item {
+            ProjectLine(projects, enabled = !status.recording)
         }
         item {
             RecordCard(
@@ -250,19 +262,25 @@ private fun RecordCard(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (recording) {
-            val seconds = ((now - status.startedAt) / 1000).coerceAtLeast(0)
+            val seconds = status.elapsedMillis(now) / 1000
             val levelLabel = stringResource(R.string.level)
             Text(
-                stringResource(R.string.recording),
+                stringResource(if (status.paused) R.string.recording_paused else R.string.recording),
                 style = MaterialTheme.typography.labelLarge,
-                color = LekhaColors.RecordingSoft
+                color = if (status.paused) LekhaColors.Amber else LekhaColors.RecordingSoft
             )
             Text(
                 DateUtils.formatElapsedTime(seconds),
                 style = MaterialTheme.typography.displayMedium,
                 fontSize = 56.sp
             )
-            LevelBars(status.levelDbfs, Modifier.semantics { contentDescription = levelLabel })
+            LevelBars(
+                if (status.paused) -90f else status.levelDbfs,
+                Modifier.semantics {
+                    contentDescription =
+                        levelLabel
+                }
+            )
             if (status.silenced) Warning(stringResource(R.string.silenced))
         } else {
             RecordButton(onClick = onStart, label = stringResource(R.string.record))
@@ -302,6 +320,15 @@ private fun RecordCard(
                     // Quiet recording: no buzz from the app.
                     if (!quiet) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     RecordingService.mark(context)
+                }
+                RoundAction(
+                    label = stringResource(if (status.paused) R.string.resume else R.string.pause),
+                    background = LekhaColors.SurfaceRaised,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    border = LekhaColors.BorderStrong,
+                    icon = if (status.paused) R.drawable.ic_play else R.drawable.ic_pause
+                ) {
+                    RecordingService.togglePause(context)
                 }
                 StopButton(onStop)
             }
@@ -555,3 +582,52 @@ private fun hasPermissions(context: Context) =
 
 @Composable
 private fun colorsPrimary() = MaterialTheme.colorScheme.primary
+
+/** Which project the next recording is filed under, with a way to change it. */
+@Composable
+private fun ProjectLine(model: ProjectsViewModel, enabled: Boolean) {
+    val context = LocalContext.current
+    val settings = remember { Settings(context) }
+    var current by remember { mutableStateOf(settings.currentProject) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { model.reload() }
+    val name = model.projects.firstOrNull { it.id == current }?.name
+    TextButton(onClick = { picking = true }, enabled = enabled) {
+        Text(
+            if (name == null) stringResource(R.string.not_filed) else stringResource(R.string.filed_under, name),
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+    if (picking) {
+        ProjectPicker(
+            projects = model.projects,
+            current = current.takeIf { it >= 0 },
+            onPick = {
+                current = it ?: -1L
+                settings.currentProject = current
+                picking = false
+            },
+            onNew = {
+                picking = false
+                adding = true
+            },
+            onDismiss = { picking = false }
+        )
+    }
+    if (adding) {
+        NameDialog(
+            title = stringResource(R.string.new_project),
+            onDismiss = { adding = false },
+            onDone = { text ->
+                adding = false
+                model.addProject(text) { id ->
+                    if (id != null) {
+                        current = id
+                        settings.currentProject = id
+                    }
+                }
+            }
+        )
+    }
+}

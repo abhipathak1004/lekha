@@ -270,6 +270,15 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Saves the notes and every to-do that is still ticked, in one step. If the notes are the
+     * Mac's and have not been opened yet, they are opened first.
+     */
+    fun approveAll(onSaved: () -> Unit) {
+        if (draft == null) reviewMac()
+        if (draft != null) save(onSaved) else onSaved()
+    }
+
     private fun message(reason: AiFailure) = when (reason) {
         AiFailure.BAD_KEY -> R.string.ai_bad_key
         AiFailure.BAD_REQUEST -> R.string.ai_bad_request

@@ -6,6 +6,7 @@ import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -30,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,8 +46,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,7 +71,7 @@ enum class MeetingTab(val title: Int) {
     TASKS(R.string.tasks)
 }
 
-private enum class Ask { NOTHING, RENAME, DELETE }
+private enum class Ask { NOTHING, RENAME, DELETE, PROJECT, NEW_PROJECT }
 
 /** One meeting: its transcript, notes and tasks. Rarer actions sit in the menu. */
 @Composable
@@ -77,6 +82,7 @@ fun MeetingScreen(
     library: LibraryViewModel,
     notes: NotesViewModel,
     tasks: TasksViewModel,
+    projects: ProjectsViewModel,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -87,6 +93,10 @@ fun MeetingScreen(
     var menu by remember { mutableStateOf(false) }
     var ask by rememberSaveable { mutableStateOf(Ask.NOTHING) }
     val saveCopy = rememberSaveCopy()
+    LaunchedEffect(Unit) { projects.reload() }
+    val meetingId = meeting.file.nameWithoutExtension
+    val projectId = projects.filing[meetingId]
+    val projectName = projects.projects.firstOrNull { it.id == projectId }?.name
 
     fun transcribe() {
         Transcripts.delete(context, meeting.file)
@@ -105,7 +115,11 @@ fun MeetingScreen(
             Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(meeting.title, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "${meeting.date} · ${DateUtils.formatElapsedTime(meeting.seconds)}",
+                    listOfNotNull(
+                        meeting.date,
+                        DateUtils.formatElapsedTime(meeting.seconds),
+                        projectName
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -121,6 +135,10 @@ fun MeetingScreen(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.rename)) },
                     onClick = choose { ask = Ask.RENAME }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.file_under)) },
+                    onClick = choose { ask = Ask.PROJECT }
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.save_copy)) },
@@ -139,6 +157,15 @@ fun MeetingScreen(
                 )
             }
         }
+
+        ReviewBanner(
+            model = notes,
+            onSaved = {
+                library.reload(recording.file)
+                projects.reload()
+                onTab(MeetingTab.TASKS)
+            }
+        )
 
         PrimaryTabRow(selectedTabIndex = tab.ordinal) {
             MeetingTab.entries.forEach {
@@ -187,6 +214,26 @@ fun MeetingScreen(
             onRename = {
                 ask = Ask.NOTHING
                 library.rename(meeting.file, it, recording.file)
+            }
+        )
+
+        Ask.PROJECT -> ProjectPicker(
+            projects = projects.projects,
+            current = projectId,
+            onPick = {
+                ask = Ask.NOTHING
+                projects.file(meetingId, it)
+            },
+            onNew = { ask = Ask.NEW_PROJECT },
+            onDismiss = { ask = Ask.NOTHING }
+        )
+
+        Ask.NEW_PROJECT -> NameDialog(
+            title = stringResource(R.string.new_project),
+            onDismiss = { ask = Ask.NOTHING },
+            onDone = { name ->
+                ask = Ask.NOTHING
+                projects.addProject(name) { id -> if (id != null) projects.file(meetingId, id) }
             }
         )
 
@@ -407,5 +454,47 @@ private suspend fun copy(context: Context, file: File, target: Uri): Boolean = w
         } ?: false
     } catch (_: IOException) {
         false
+    }
+}
+
+/**
+ * Shown while notes wait for review: how many to-dos were found, and one button to save the
+ * notes with every to-do that is still ticked. Untick the wrong ones on the Notes tab first.
+ */
+@Composable
+private fun ReviewBanner(model: NotesViewModel, onSaved: () -> Unit) {
+    val draft = model.draft
+    val mac = model.macJob?.takeIf { it.status == "ready" && it.notes.isNotBlank() }
+    if (draft == null && mac == null) return
+    val count = draft?.items?.count { it.include && it.task.isNotBlank() } ?: 0
+    val text = when {
+        draft == null -> stringResource(R.string.review_banner_mac)
+        count == 0 -> stringResource(R.string.review_banner_notes)
+        else -> pluralStringResource(R.plurals.review_banner_todos, count, count)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = Color(0xFF1C1C33),
+        border = BorderStroke(1.dp, Color(0xFF3B3F7A))
+    ) {
+        Column(modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFFE0E7FF)
+                )
+                Button(onClick = { model.approveAll(onSaved) }) { Text(stringResource(R.string.approve_all)) }
+            }
+            model.error?.let {
+                Text(
+                    stringResource(it.message) + if (it.detail.isNotEmpty()) " ${it.detail}" else "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
     }
 }
