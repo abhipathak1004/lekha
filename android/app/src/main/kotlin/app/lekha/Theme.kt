@@ -8,7 +8,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -41,13 +44,24 @@ object LekhaColors {
     val HeroBorder = Color(0xFF2E2A45)
 }
 
+/** One variable font file, used at each of [weights]. */
+private fun variable(resource: Int, vararg weights: FontWeight) = FontFamily(
+    weights.map { Font(resource, it, variationSettings = FontVariation.Settings(it, FontStyle.Normal)) }
+)
+
 /**
- * Where the fonts go. The design asks for Space Grotesk headings and DM Sans body text; until
- * those font files are added to the app these use the phone's own fonts.
+ * Space Grotesk for headings and DM Sans for body text, as in the design. Both are open fonts
+ * (SIL OFL 1.1) kept in `res/font`; their licences are in `licenses/`.
  */
 object LekhaFonts {
-    val Heading: FontFamily = FontFamily.Default
-    val Body: FontFamily = FontFamily.Default
+    val Heading: FontFamily = variable(R.font.space_grotesk, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold)
+    val Body: FontFamily = variable(
+        R.font.dm_sans,
+        FontWeight.Normal,
+        FontWeight.Medium,
+        FontWeight.SemiBold,
+        FontWeight.Bold
+    )
 }
 
 private val scheme = darkColorScheme(

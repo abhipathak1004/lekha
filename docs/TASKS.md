@@ -80,7 +80,7 @@ Items marked 📱 can only be verified on the OnePlus 11.
 - [x] Quiet recording setting
 - [x] Double-press volume down through an accessibility service (core tested; start from the background needs the phone test)
 - [ ] 📱 Test all of the above on the phone (steps in `hardware-results.md`)
-- [ ] Bundle Space Grotesk and DM Sans (needs the developer's yes to download the font files)
+- [x] Bundle Space Grotesk and DM Sans (variable fonts from Google Fonts, SIL OFL; downloaded with the developer's yes on 18 Dec; not seen on the phone)
 - [x] Pause while recording; review card with Approve all; Projects (filing, numbers, prep) and Learn (this week from your notes) tabs (compiled; not seen on the phone)
 - [ ] Learn coaching (talk share, filler words, phrase to try, Coach tab): needs speaker labels in the transcript
 

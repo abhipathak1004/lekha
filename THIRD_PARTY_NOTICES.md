@@ -35,6 +35,7 @@ llama.cpp (MIT, ggml authors) is compiled into the app from source fetched at bu
 time (`tools/android_libs.json`). The Qwen3 4B model (Apache-2.0, Alibaba Cloud),
 quantised to GGUF, is copied to the phone separately like the speech model.
 The additional interface icons (book, arrow, share, and similar) are Material icons by Google (Apache-2.0).
+Space Grotesk (Florian Karsten) and DM Sans (Colophon Foundry, Indian Type Foundry, Google) are bundled in the app under the SIL Open Font License 1.1; the licence texts are `licenses/OFL-SpaceGrotesk.txt` and `licenses/OFL-DMSans.txt`.
 
 ## Rust crates and UI packages
 Including Tauri, openvino-rs, wasapi, rubato, realfft, hound, serde, clap,
