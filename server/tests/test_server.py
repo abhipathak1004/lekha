@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from lekha_server import db, notes, worker
+from lekha_server import db, notes, speech, worker
 from lekha_server.app import create_app
 from lekha_server.config import Config
 
@@ -116,6 +116,40 @@ class ServerTest(unittest.TestCase):
         with_context = notes.prompt("[00:00] hi", "2026-12-15", "2026-12-16", "Atlas", "About billing")
         self.assertIn("About billing", with_context)
         self.assertIn("never turn it into a decision", with_context)
+
+    def test_apex_nan_is_retried_as_hindi_then_treated_as_silence(self):
+        calls = []
+
+        def run(language, strict):
+            calls.append((language, strict))
+            return "nan" if language == "en" else "kaise ho"
+
+        self.assertEqual(speech.decode_with_retries(run), ("kaise ho", False))
+        self.assertEqual(calls, [("en", False), ("hi", False)])
+        self.assertEqual(speech.decode_with_retries(lambda language, strict: "nan"), ("", True))
+        self.assertEqual(speech.decode_with_retries(lambda language, strict: "Nan "), ("", True))
+
+    def test_apex_stuck_chunk_is_retried_strictly(self):
+        stuck = "nahin " * 40
+        seen = []
+
+        def run(language, strict):
+            seen.append(strict)
+            return "fine now" if strict else stuck
+
+        self.assertEqual(speech.decode_with_retries(run), ("fine now", False))
+        self.assertEqual(seen, [False, True])
+        self.assertTrue(speech.looks_stuck(stuck))
+        self.assertFalse(speech.looks_stuck("so based on this if there are any changes we just update the schema in the notebook"))
+
+    def test_model_folder_follows_the_speech_model(self):
+        self.assertTrue(Config(token="t").model_folder.endswith("models/tara"))
+        self.assertTrue(Config(token="t", speech_model="apex").model_folder.endswith("hindi2hinglish-apex"))
+        self.assertEqual(Config(token="t", speech_model="apex", model_folder="/x").model_folder, "/x")
+
+    def test_speech_model_names(self):
+        with self.assertRaises(ValueError):
+            speech.load(replace(self.config, speech_model="nope"))
 
     def test_model_not_loaded_when_idle(self):
         calls = []

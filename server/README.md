@@ -9,8 +9,12 @@ Tailscale, and only if the developer turns on "Send recordings to my Mac" in the
 - `lekha_server/worker.py`: one process under launchd. When recordings are queued it starts
   `lekha_server.batch` (the speech model lives only in that short process, so all its memory is
   returned when it exits), then writes notes with `claude -p --tools "" --json-schema`.
-- `lekha_server/speech.py`: the `Transcriber` interface. Tara today; another model is a new class
-  and a change to `speech_model` in `~/.lekha-server/config.json`.
+- `lekha_server/speech.py`: the `Transcriber` interface. Two models: `apex` (Oriserve
+  Whisper-Hindi2Hinglish-Apex, live since 19 Dec 2026) and `tara`. Switch with one line in
+  `~/.lekha-server/config.json`: `"speech_model": "tara"` or `"apex"` (the model folder follows it),
+  then `launchctl kickstart -k gui/$(id -u)/in.lekha.worker`. Apex writes Hindi in Latin letters, tries a
+  chunk it calls "nan" again as Hindi and drops it if it stays "nan" (silence), and retries a chunk that
+  repeats one phrase with a stronger repeat penalty.
 - Notes come back as `LEKHA-NOTES v1` text, which the app's review screen already reads.
 
 ## Run it by hand (loopback only)
